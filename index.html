@@ -26,6 +26,8 @@
 
     * { box-sizing: border-box; border-color: var(--border-hairline); }
 
+    html { color-scheme: dark; }
+
     html, body {
       margin: 0; padding: 0;
       background-color: var(--bg-canvas);
@@ -81,6 +83,68 @@
       box-shadow: 0 0 0 3px rgba(244, 243, 239, 0.06);
     }
     .atelier-input::placeholder { color: var(--text-muted); }
+
+    /* Fallback dark option styling & Custom Obsidian Select */
+    select.atelier-input option { background: #16161B; color: #F4F3EF; }
+    .atelier-select-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-ivory);
+      border-radius: 10px;
+      padding: 0 11px;
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .atelier-select-trigger:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-strong);
+    }
+    .atelier-select-trigger[data-open="true"] {
+      border-color: rgba(229, 169, 60, 0.55);
+      box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.12);
+    }
+    .atelier-select-menu {
+      position: fixed;
+      z-index: 95;
+      background: #151519;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 11px;
+      padding: 4px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      max-height: 260px;
+      overflow-y: auto;
+      animation: fadeUp 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .atelier-select-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: #D4D2CC;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .atelier-select-opt:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #F4F3EF;
+    }
+    .atelier-select-opt[data-selected="true"] {
+      background: rgba(229, 169, 60, 0.14);
+      color: #F4F3EF;
+      font-weight: 500;
+    }
+
+    /* Render performance containment */
+    .atelier-panel { contain: layout style; }
 
     /* Stark Ivory Primary CTA */
     .btn-ivory {
@@ -190,6 +254,12 @@
         <span id="topbar-ai-label" class="text-[#989690]">AI 引擎</span>
       </button>
 
+      <!-- Prominent Backup Button -->
+      <button onclick="exportAllWorkspaceBackup()" title="导出全部项目、技能与内置/外部参考样式备份" class="btn-ghost h-[32px] px-3 text-[12px] font-medium hidden sm:inline-flex items-center gap-1.5 text-[#D4D2CC] hover:text-[#F4F3EF]">
+        <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+        <span>全库备份</span>
+      </button>
+
       <!-- Import External Resource -->
       <button onclick="openExternalCaptureModal()" class="btn-ghost h-[32px] px-3.5 text-[12px] font-medium flex items-center gap-1.5">
         <svg class="w-3.5 h-3.5 text-[#E5A93C]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -253,11 +323,14 @@
         <div class="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden">
           <div id="topbar-progress-bar" class="h-full bg-[#34D399] transition-all duration-300" style="width: 33%"></div>
         </div>
-        <div class="flex items-center justify-between text-[11px] text-[#5F5E5A] px-1 pt-1">
-          <span><strong id="sb-style-count" class="text-[#989690] mono">14</strong> 风格</span>
-          <span><strong id="sb-ext-count" class="text-[#E5A93C] mono">0</strong> 外部</span>
-          <button onclick="exportAllWorkspaceBackup()" class="hover:text-[#F4F3EF] transition-colors">备份 ↓</button>
+        <div class="flex items-center justify-between text-[11px] text-[#989690] px-1 pt-0.5">
+          <span><strong id="sb-style-count" class="text-[#F4F3EF] mono">14</strong> 套风格</span>
+          <span><strong id="sb-ext-count" class="text-[#E5A93C] mono">0</strong> 外部导入</span>
         </div>
+        <button onclick="exportAllWorkspaceBackup()" class="btn-ghost w-full h-[34px] px-3 text-[12px] font-medium flex items-center justify-center gap-1.5 text-[#F4F3EF] border-white/[0.12] hover:border-[#34D399]/50">
+          <svg class="w-3.5 h-3.5 text-[#34D399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+          <span>导出全库备份</span>
+        </button>
       </div>
     </aside>
 
@@ -294,7 +367,7 @@
               <button onclick="setProjectFilter('active')" id="pfilt-active" class="seg-btn">开发中</button>
               <button onclick="setProjectFilter('shipped')" id="pfilt-shipped" class="seg-btn">已交付</button>
             </div>
-            <input type="text" id="proj-search" oninput="renderProjectsModule()" placeholder="搜索项目或开发形态..." class="atelier-input h-[34px] px-3.5 text-[12.5px] w-full sm:w-[240px]">
+            <input type="text" id="proj-search" oninput="debouncedRenderProjects()" placeholder="搜索项目或开发形态..." class="atelier-input h-[34px] px-3.5 text-[12.5px] w-full sm:w-[240px]">
           </div>
 
           <!-- Airy Project Cards -->
@@ -371,7 +444,7 @@
                 <div class="grid grid-cols-2 gap-3 pt-1">
                   <div>
                     <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">视觉调性</label>
-                    <select id="spec-tone" onchange="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
+                    <select id="spec-tone" onchange="saveActiveSpecImmediate()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
                       <option value="auto">自动推断</option>
                       <option value="dark">深色精密 (Dark)</option>
                       <option value="light">明亮克制 (Light)</option>
@@ -381,7 +454,7 @@
                   </div>
                   <div>
                     <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">信息密度</label>
-                    <select id="spec-density" onchange="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
+                    <select id="spec-density" onchange="saveActiveSpecImmediate()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
                       <option value="auto">自动推断</option>
                       <option value="high">高密度 (数据/表格)</option>
                       <option value="medium">均衡密度 (工作区)</option>
@@ -455,7 +528,7 @@
           <!-- Left Style Catalog (244px) -->
           <div class="w-[244px] border-r border-white/[0.06] bg-[#0A0A0C]/60 flex flex-col shrink-0">
             <div class="p-3.5 border-b border-white/[0.06] space-y-2.5">
-              <input id="atlas-search" oninput="renderAtlasSidebar()" placeholder="搜索风格或形态..." class="atelier-input w-full h-[32px] px-3 text-[12px]">
+              <input id="atlas-search" oninput="debouncedRenderAtlasSidebar()" placeholder="搜索风格或形态..." class="atelier-input w-full h-[32px] px-3 text-[12px]">
               <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-[11px]" id="atlas-cat-pills"></div>
             </div>
             <div id="atlas-style-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
@@ -1144,6 +1217,134 @@
     let qaImg = null;
     let extDraftImage = null;
     let extShowShot = true;
+    const loadedCoverCache = new Set();
+
+    // ---------- PERFORMANCE UTILITIES ----------
+    function debounce(fn, wait = 160) {
+      let t = null;
+      return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), wait);
+      };
+    }
+
+    const debouncedRenderProjects = debounce(() => renderProjectsModule(), 120);
+    const debouncedRenderAtlasSidebar = debounce(() => renderAtlasSidebar(), 120);
+    const debouncedSpecSync = debounce(() => {
+      saveState();
+      compileSpecMd();
+      runLocalRecommendation();
+    }, 180);
+
+    let extPreviewRaf = null;
+    function scheduleExtLivePreview() {
+      if (extPreviewRaf) return;
+      extPreviewRaf = requestAnimationFrame(() => {
+        extPreviewRaf = null;
+        renderExtLivePreviewNow();
+      });
+    }
+
+    // ---------- CUSTOM OBSIDIAN DARK SELECT SYSTEM ----------
+    let activeSelectMenu = null;
+    let activeSelectTrigger = null;
+
+    function closeActiveSelectMenu() {
+      if (activeSelectMenu) {
+        activeSelectMenu.remove();
+        activeSelectMenu = null;
+      }
+      if (activeSelectTrigger) {
+        activeSelectTrigger.setAttribute('data-open', 'false');
+        activeSelectTrigger = null;
+      }
+    }
+
+    function enhanceSelectElement(sel) {
+      if (!sel || sel.dataset.atelierEnhanced === '1') return;
+      sel.dataset.atelierEnhanced = '1';
+      sel.classList.add('hidden');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.forSelect = sel.id || '';
+      const isFull = sel.classList.contains('w-full');
+      const hMatch = sel.className.match(/h-\[\d+px\]/);
+      const maxWMatch = sel.className.match(/max-w-\[\d+px\]/);
+      btn.className = `atelier-select-trigger ${isFull ? 'w-full' : ''} ${hMatch ? hMatch[0] : 'h-[34px]'} ${maxWMatch ? maxWMatch[0] : ''}`;
+      btn.innerHTML = `<span class="truncate text-left flex-1" data-select-label></span><svg class="w-3.5 h-3.5 text-[#989690] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>`;
+      sel.parentNode.insertBefore(btn, sel.nextSibling);
+      sel._atelierTrigger = btn;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (activeSelectTrigger === btn) {
+          closeActiveSelectMenu();
+          return;
+        }
+        closeActiveSelectMenu();
+        btn.setAttribute('data-open', 'true');
+        activeSelectTrigger = btn;
+
+        const menu = document.createElement('div');
+        menu.className = 'atelier-select-menu';
+        const rect = btn.getBoundingClientRect();
+        const menuW = Math.max(rect.width, 160);
+        menu.style.width = `${menuW}px`;
+        menu.style.left = `${Math.min(rect.left, window.innerWidth - menuW - 12)}px`;
+
+        Array.from(sel.options).forEach(opt => {
+          const item = document.createElement('div');
+          const selected = opt.value === sel.value;
+          item.className = 'atelier-select-opt';
+          item.dataset.selected = selected ? 'true' : 'false';
+          item.innerHTML = `<span class="truncate">${escapeHtml(opt.textContent)}</span>${selected ? '<span class="text-[#E5A93C] text-[12px] shrink-0">✓</span>' : ''}`;
+          item.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (sel.value !== opt.value) {
+              sel.value = opt.value;
+              refreshAtelierSelect(sel);
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            closeActiveSelectMenu();
+          });
+          menu.appendChild(item);
+        });
+
+        document.body.appendChild(menu);
+        const mRect = menu.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        if (spaceBelow < mRect.height + 12 && rect.top > mRect.height + 12) {
+          menu.style.top = `${rect.top - mRect.height - 6}px`;
+        } else {
+          menu.style.top = `${rect.bottom + 6}px`;
+        }
+        activeSelectMenu = menu;
+      });
+
+      refreshAtelierSelect(sel);
+    }
+
+    function refreshAtelierSelect(sel) {
+      if (!sel) return;
+      if (sel.dataset.atelierEnhanced !== '1') {
+        enhanceSelectElement(sel);
+        return;
+      }
+      const btn = sel._atelierTrigger;
+      if (!btn) return;
+      const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+      const lbl = btn.querySelector('[data-select-label]');
+      if (lbl) lbl.textContent = selectedOpt ? selectedOpt.textContent : '请选择';
+    }
+
+    function refreshAllAtelierSelects() {
+      document.querySelectorAll('select').forEach(s => refreshAtelierSelect(s));
+    }
+
+    window.addEventListener('click', () => closeActiveSelectMenu());
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeActiveSelectMenu(); });
+    window.addEventListener('resize', () => closeActiveSelectMenu());
 
     function loadState() {
       try {
@@ -1187,6 +1388,7 @@
       }
       document.getElementById('sb-style-count').textContent = getAllStyles().length;
       document.getElementById('sb-ext-count').textContent = appState.externalStyles.length;
+      refreshAtelierSelect(sel);
       updateAiConfigBadge();
     }
 
@@ -1328,6 +1530,7 @@
       document.getElementById('pd-url').value = p ? (p.url || '') : '';
       document.getElementById('proj-drawer-bg').classList.remove('hidden');
       document.getElementById('proj-drawer').classList.remove('hidden');
+      refreshAllAtelierSelects();
     }
 
     function closeProjectDrawer() {
@@ -1424,6 +1627,8 @@
         return `<button type="button" onclick="toggleSpecState('${st}')" class="px-2.5 py-1 rounded-full text-[11.5px] border transition-colors ${on ? 'bg-[#E5A93C]/15 border-[#E5A93C]/45 text-[#E5A93C]' : 'bg-white/[0.02] border-white/[0.08] text-[#989690]'}">${on ? '✓ ' : '+ '}${st}</button>`;
       }).join('');
 
+      refreshAtelierSelect(document.getElementById('spec-tone'));
+      refreshAtelierSelect(document.getElementById('spec-density'));
       compileSpecMd();
       runLocalRecommendation();
     }
@@ -1466,6 +1671,14 @@
       p.pages = document.getElementById('spec-pages').value;
       p.constraints = document.getElementById('spec-constraints').value;
       p.acceptance = document.getElementById('spec-acceptance').value;
+      debouncedSpecSync();
+    }
+
+    function saveActiveSpecImmediate() {
+      const p = getActiveProject();
+      if (!p) return;
+      p.tone = document.getElementById('spec-tone').value;
+      p.density = document.getElementById('spec-density').value;
       saveState();
       compileSpecMd();
       runLocalRecommendation();
@@ -1473,71 +1686,156 @@
 
     function getCompiledSpecText() {
       const p = getActiveProject();
-      if (!p) return '';
+      if (!p) return '# SPEC.md\n\n暂无激活项目';
       const st = getStyleById(p.styleId);
-      return `# SPEC · ${p.name}\n- **开发形态**: ${p.form} | **绑定风格**: ${st.name}\n- **视觉基调**: ${p.tone || 'auto'} | **信息密度**: ${p.density || 'auto'}\n\n## 1. 核心目标与业务场景\n${p.tasks || '待补充'}\n\n## 2. 页面与视图清单\n${p.pages || '待补充'}\n\n## 3. 必备界面状态\n${(p.states || []).map(s => `- [x] ${s}`).join('\n') || '- 待补充'}\n\n## 4. 技术约束与非目标\n${p.constraints || '严格遵守 DESIGN.md Token'}\n\n## 5. 验收标准\n${p.acceptance || '核心路径 100% 闭环，零报错'}`;
+      const formLabel = FORM_OPTIONS.find(f => f.id === p.form)?.label || p.form;
+      const statesList = (p.states && p.states.length)
+        ? p.states.map(s => `- ${s}`).join('\n')
+        : '- 加载骨架屏\n- 空状态引导\n- 报错状态';
+
+      return [
+        `# SPEC.md · ${p.name || '未命名项目'}`,
+        ``,
+        `- **开发形态**: ${formLabel} (${p.form})`,
+        `- **项目状态**: ${p.status || 'active'}`,
+        `- **视觉调性 / 信息密度**: ${p.tone || 'auto'} / ${p.density || 'auto'}`,
+        `- **绑定参考风格**: ${st.name} (${st.source})`,
+        `- **更新日期**: ${p.updatedAt || new Date().toISOString().slice(0, 10)}`,
+        ``,
+        `## 核心场景与需求`,
+        p.tasks || '待补充产品核心场景与目标用户描述。',
+        ``,
+        `## 核心页面 / 视图清单`,
+        p.pages || '待补充核心页面清单。',
+        ``,
+        `## 技术约束与非目标 (Constraints & Non-Goals)`,
+        p.constraints || '严格遵循 DESIGN.md 与组件规范。',
+        ``,
+        `## 验收标准 (Acceptance Criteria)`,
+        p.acceptance || '核心交互闭环、响应式布局无溢出、零控制台报错。',
+        ``,
+        `## 必备界面状态覆盖`,
+        statesList
+      ].join('\n');
     }
 
     function compileSpecMd() {
-      document.getElementById('spec-compiled-output').textContent = getCompiledSpecText();
+      const el = document.getElementById('spec-compiled-output');
+      if (el) el.textContent = getCompiledSpecText();
     }
 
-    // ---- 4-DIM WEIGHTED PRECISION ALGORITHM ----
+    // ---- 5-FACTOR WEIGHTED PRECISION ALGORITHM (WITH LAYOUT INTENT & MISMATCH PENALTY) ----
     const SEMANTIC_CLUSTERS = [
-      { keys: ['ai', '模型', '路由', 'agent', 'prompt', 'llm', '多模态', '网关', 'api', '开发', '代码', '部署', '控制台', 'saas', '密钥'], tags: ['ai', '开发', 'api', 'saas', '网关', '路由', '控制台', '效率'] },
-      { keys: ['金融', '交易', '量化', '套利', '行情', 'crypto', 'web3', '钱包', '资产', '支付', '账单', '监控', '日志', '实时'], tags: ['金融', '量化', '交易', '监控', '套利', 'crypto', 'web3', '钱包', '支付', '高密度', '实时'] },
-      { keys: ['插件', 'extension', 'chrome', '侧边栏', 'popup', '剪藏', '标签', '快捷', '命令', '键盘'], tags: ['插件', 'extension', '侧边栏', '命令', '快捷', '效率', '剪藏', '钱包'] },
-      { keys: ['官网', '品牌', '发布', '营销', '着陆页', '硬件', '展示', '作品集', '设计', '工作室', '杂志', '预约'], tags: ['官网', '品牌', '硬件', '便当盒', '杂志', '设计', '作品集', '留白', '高级'] },
-      { keys: ['健康', '睡眠', '失眠', '医疗', '疗愈', '生活', '打卡', '消费', '移动', '手机', 'app', 'ios'], tags: ['app', '移动', '健康', '睡眠', '疗愈', '柔和', 'c端'] },
-      { keys: ['文档', '笔记', '知识', '写作', '协作', '教育', '内容', '博客'], tags: ['文档', '知识库', '笔记', '协作', '教育', '明亮'] },
-      { keys: ['创意', '社区', '创作者', '潮流', '趣味', '独立', '电商', '个性', '粗野', '毛玻璃', '语音', '未来'], tags: ['创意', '新粗野', '高对比', '独立开发', '毛玻璃', '未来感', '语音'] }
+      { id: 'dev-ai', label: 'AI/开发者工具', weight: 1.25, keys: ['ai', '模型', '路由', 'agent', 'prompt', 'llm', '多模态', '网关', 'api', '开发', '代码', '部署', '控制台', 'saas', '密钥', 'sdk', '工程', '数据库', 'sql', '日志'], tags: ['ai', '开发', 'api', 'saas', '网关', '路由', '控制台', '效率', '数据库', '日志', '密钥'] },
+      { id: 'fintech', label: '金融/实时交易', weight: 1.3, keys: ['金融', '交易', '量化', '套利', '行情', 'crypto', 'web3', '钱包', '资产', '支付', '账单', '监控', '实时', '盘口', 'k线', '交易所', '费率'], tags: ['金融', '量化', '交易', '监控', '套利', 'crypto', 'web3', '钱包', '支付', '高密度', '实时'] },
+      { id: 'extension', label: '浏览器插件/效率', weight: 1.35, keys: ['插件', 'extension', 'chrome', '侧边栏', 'popup', '剪藏', '标签', '快捷', '命令', '键盘', '书签', '网页提取'], tags: ['插件', 'extension', '侧边栏', '命令', '快捷', '效率', '剪藏', '钱包', '标签页'] },
+      { id: 'brand-web', label: '品牌官网/叙事', weight: 1.2, keys: ['官网', '品牌', '发布', '营销', '着陆页', '硬件', '展示', '作品集', '设计', '工作室', '杂志', '预约', 'landing', '首屏'], tags: ['官网', '品牌', '硬件', '便当盒', '杂志', '设计', '作品集', '留白', '高级', 'bento'] },
+      { id: 'health-app', label: '移动健康/C端', weight: 1.25, keys: ['健康', '睡眠', '失眠', '医疗', '疗愈', '生活', '打卡', '消费', '移动', '手机', 'app', 'ios', '习惯', '心理'], tags: ['app', '移动', '健康', '睡眠', '疗愈', '柔和', 'c端'] },
+      { id: 'knowledge', label: '文档/知识协作', weight: 1.2, keys: ['文档', '笔记', '知识', '写作', '协作', '教育', '内容', '博客', 'wiki', '管理'], tags: ['文档', '知识库', '笔记', '协作', '教育', '明亮'] },
+      { id: 'creative', label: '先锋创意/社区', weight: 1.2, keys: ['创意', '社区', '创作者', '潮流', '趣味', '独立', '电商', '个性', '粗野', '毛玻璃', '语音', '未来', '空间'], tags: ['创意', '新粗野', '高对比', '独立开发', '毛玻璃', '未来感', '语音'] }
+    ];
+
+    const LAYOUT_INTENT_RULES = [
+      { keys: ['侧边栏', 'sidebar', '多模块', '导航', '工作台'], gridMatch: /sidebar|rail|nav/i, label: '侧边栏工作台结构' },
+      { keys: ['表格', '日志', '监控', '行情', '多屏', '分屏', '指标'], gridMatch: /table|split|multi-pane|12-col/i, label: '高密度数据表/分屏' },
+      { keys: ['命令', '搜索', '快捷键', 'popup', '弹窗'], gridMatch: /command|popup|360|380/i, label: '紧凑插件/命令面板' },
+      { keys: ['便当盒', 'bento', '网格', '展示', '首屏', '卖点'], gridMatch: /bento|editorial|grid/i, label: '模块化展示网格' },
+      { keys: ['文档', '写作', '阅读', '目录'], gridMatch: /doc|tree|760px/i, label: '沉浸文档阅读结构' },
+      { keys: ['手机', '移动', '底部导航', '卡片流'], gridMatch: /mobile|390px|floating/i, label: '移动端拇指交互流' }
     ];
 
     function inferProjectSignals(proj) {
       const text = `${proj.name} ${proj.tasks} ${proj.pages} ${proj.constraints}`.toLowerCase();
       let density = proj.density && proj.density !== 'auto' ? proj.density : 'medium';
       if (proj.density === 'auto' || !proj.density) {
-        if (/表格|日志|监控|行情|终端|指标|路由|多维|高密度|实时|套利/.test(text) || proj.form === 'Terminal') density = 'high';
-        else if (/官网|品牌|首屏|留白|发布|作品集|睡眠|疗愈|健康/.test(text)) density = 'low';
+        if (/表格|日志|监控|行情|终端|指标|路由|多维|高密度|实时|套利|盘口|sql/.test(text) || proj.form === 'Terminal') density = 'high';
+        else if (/官网|品牌|首屏|留白|发布|作品集|睡眠|疗愈|健康|杂志|展示/.test(text)) density = 'low';
       }
       let tone = proj.tone && proj.tone !== 'auto' ? proj.tone : 'auto';
+      const explicitTone = proj.tone && proj.tone !== 'auto';
       if (tone === 'auto') {
-        if (/暗黑|深色|终端|开发|网关|api|crypto|量化|监控|插件/.test(text) || proj.form === 'Terminal') tone = 'dark';
-        else if (/杂志|编辑|工作室|瑞士|作品集/.test(text)) tone = 'editorial';
-        else if (/毛玻璃|空间|粗野|创意|潮流|语音/.test(text)) tone = 'tactile';
-        else if (/明亮|清爽|文档|笔记|健康|睡眠|支付|官网|品牌/.test(text)) tone = 'light';
-        else tone = 'dark';
+        if (/暗黑|深色|终端|开发|网关|api|crypto|量化|监控|插件|极客|代码/.test(text) || proj.form === 'Terminal') tone = 'dark';
+        else if (/杂志|编辑|工作室|瑞士|作品集|排版/.test(text)) tone = 'editorial';
+        else if (/毛玻璃|空间|粗野|创意|潮流|语音|未来/.test(text)) tone = 'tactile';
+        else if (/明亮|清爽|文档|笔记|健康|睡眠|支付|官网|品牌|疗愈/.test(text)) tone = 'light';
+        else tone = proj.form === 'Web' || proj.form === 'Mobile' ? 'light' : 'dark';
       }
-      return { text, density, tone };
+      const audience = /开发者|工程师|api|终端|量化|运维|saas|企业|b2b/.test(text) ? 'pro'
+        : (/独立|创作者|作品集|工作室|艺术|潮流/.test(text) ? 'creator' : 'consumer');
+      return { text, density, tone, explicitTone, audience };
     }
 
     function scoreStyleForProject(style, proj, signals) {
-      let sForm = 10, formReason = '跨形态可借鉴视觉语言';
-      if (style.form === proj.form) { sForm = 35; formReason = `完全契合「${proj.form}」形态`; }
-      else if ((proj.form === 'SaaS' && style.form === 'Terminal') || (proj.form === 'Terminal' && style.form === 'SaaS')) { sForm = 26; formReason = '同属高效率控制台形态'; }
-      else if ((proj.form === 'Web' && style.form === 'SaaS') || (proj.form === 'Mobile' && style.form === 'Extension')) { sForm = 20; formReason = '布局比例相近'; }
+      // 1. Form Factor Alignment (32 pts)
+      let sForm = 6, formReason = '';
+      const exactForm = style.form === proj.form;
+      if (exactForm) { sForm = 32; formReason = `形态精准匹配 (${proj.form})`; }
+      else if ((proj.form === 'SaaS' && style.form === 'Terminal') || (proj.form === 'Terminal' && style.form === 'SaaS')) { sForm = 22; formReason = '同属高效率控制台形态'; }
+      else if ((proj.form === 'Web' && style.form === 'SaaS') || (proj.form === 'Mobile' && style.form === 'Extension')) { sForm = 16; formReason = '交互比例相近'; }
+      else { formReason = '跨形态参考'; }
 
+      // 2. Domain Semantics + Layout Intent (36 pts)
       const styleTags = (style.tags || []).map(t => t.toLowerCase());
+      const styleDescLow = `${style.name} ${style.desc || ''}`.toLowerCase();
       const matchedKeywords = styleTags.filter(t => t.length >= 2 && signals.text.includes(t));
-      let clusterHits = 0;
+
+      let clusterScore = 0;
+      const hitClusters = [];
       SEMANTIC_CLUSTERS.forEach(c => {
-        if (c.keys.some(k => signals.text.includes(k)) && c.tags.some(t => styleTags.includes(t))) clusterHits++;
+        const userHits = c.keys.filter(k => signals.text.includes(k)).length;
+        const styleHits = c.tags.filter(t => styleTags.includes(t) || styleDescLow.includes(t)).length;
+        if (userHits > 0 && styleHits > 0) {
+          clusterScore += Math.min(12, (userHits * 2.5 + styleHits * 1.5) * c.weight);
+          hitClusters.push(c.label);
+        }
       });
 
-      const sDomain = Math.min(30, Math.min(18, matchedKeywords.length * 6) + Math.min(12, clusterHits * 6) + (style.source === '外部导入' ? 3 : 0));
-      const sDensity = style.density === signals.density ? 20 : (style.density === 'medium' || signals.density === 'medium' ? 14 : 6);
-      const sTone = style.tone === signals.tone ? 15 : ((signals.tone === 'editorial' && style.tone === 'light') || (signals.tone === 'tactile' && style.tone === 'dark') ? 11 : 6);
+      let layoutBonus = 0;
+      let layoutReason = '';
+      const gridStr = style.tokens?.grid || '';
+      LAYOUT_INTENT_RULES.forEach(rule => {
+        if (rule.keys.some(k => signals.text.includes(k)) && rule.gridMatch.test(gridStr)) {
+          layoutBonus = Math.min(10, layoutBonus + 5);
+          if (!layoutReason) layoutReason = rule.label;
+        }
+      });
 
-      const total = Math.min(99, sForm + sDomain + sDensity + sTone);
+      const sDomain = Math.min(36, Math.round(Math.min(14, matchedKeywords.length * 4.5) + Math.min(16, clusterScore) + layoutBonus + (style.source === '外部导入' ? 3 : 0)));
+
+      // 3. Information Density (16 pts)
+      const sDensity = style.density === signals.density ? 16 : (style.density === 'medium' || signals.density === 'medium' ? 10 : 3);
+
+      // 4. Visual Tone (16 pts)
+      let sTone = 5;
+      if (style.tone === signals.tone) sTone = 16;
+      else if ((signals.tone === 'editorial' && style.tone === 'light') || (signals.tone === 'tactile' && style.tone === 'dark')) sTone = 11;
+      else if (signals.explicitTone) sTone = 2; // Strong penalty when user explicitly picked opposite tone
+
+      // 5. Anti-Mismatch Penalty (prevents irrelevant styles from ranking high)
+      let penalty = 0;
+      if (proj.form === 'Extension' && style.form !== 'Extension') penalty += 8;
+      if (proj.form === 'Terminal' && style.density === 'low') penalty += 10;
+      if (signals.density === 'high' && style.density === 'low') penalty += 6;
+      if (signals.density === 'low' && style.density === 'high') penalty += 6;
+
+      const total = Math.max(28, Math.min(99, sForm + sDomain + sDensity + sTone - penalty));
+      const chips = [];
+      if (exactForm) chips.push(formReason);
+      if (matchedKeywords.length) chips.push(`关键词: ${matchedKeywords.slice(0, 3).join('/')}`);
+      else if (hitClusters.length) chips.push(`场景: ${hitClusters[0]}`);
+      if (layoutReason) chips.push(`结构: ${layoutReason}`);
+      if (style.tone === signals.tone) chips.push(`调性匹配 (${signals.tone})`);
+
       const reasons = [formReason];
-      if (matchedKeywords.length) reasons.push(`命中场景词：${matchedKeywords.slice(0, 3).join(' / ')}`);
-      else if (clusterHits > 0) reasons.push('符合目标行业语义聚类');
-      if (style.density === signals.density) reasons.push(`信息密度 (${signals.density}) 高度契合`);
-      if (style.tone === signals.tone) reasons.push(`视觉调性 (${signals.tone}) 匹配`);
+      if (matchedKeywords.length) reasons.push(`命中核心词「${matchedKeywords.slice(0, 3).join(' / ')}」`);
+      else if (hitClusters.length) reasons.push(`契合「${hitClusters[0]}」领域视觉范式`);
+      if (layoutReason) reasons.push(`适配${layoutReason}`);
+      if (style.density === signals.density) reasons.push(`信息密度 (${signals.density}) 一致`);
 
       return {
         style,
         total,
+        chips: chips.slice(0, 3),
         breakdown: { form: sForm, domain: sDomain, density: sDensity, tone: sTone },
         reasons
       };
@@ -1547,7 +1845,7 @@
       const proj = getActiveProject();
       if (!proj) return;
       document.getElementById('ai-rec-status').classList.add('hidden');
-      document.getElementById('rec-engine-subtitle').textContent = `四维加权算法 · 已纳入全部 ${getAllStyles().length} 套内置与外部风格`;
+      document.getElementById('rec-engine-subtitle').textContent = `五维精准加权 + 布局意图引擎 · 已覆盖全部 ${getAllStyles().length} 套内置与外部风格`;
       const signals = inferProjectSignals(proj);
       const scored = getAllStyles().map(st => scoreStyleForProject(st, proj, signals)).sort((a, b) => b.total - a.total);
       renderRecommendationCards(scored.slice(0, 3), false);
@@ -1560,39 +1858,39 @@
 
       const hero = top3[0];
       const others = top3.slice(1);
-      const hSt = hero.style;
-      const hBound = proj && proj.styleId === hSt.id;
 
       const renderCard = (item, isHero) => {
         const st = item.style;
         const bound = proj && proj.styleId === st.id;
         const reasonText = item.aiReason || (item.reasons || []).join(' · ') || st.desc;
-        const bd = item.breakdown || { form: 30, domain: 24, density: 18, tone: 14 };
+        const bd = item.breakdown || { form: 28, domain: 28, density: 14, tone: 14 };
+        const chipsHtml = (item.chips || []).map(c => `<span class="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[10.5px] text-[#D4D2CC]">${escapeHtml(c)}</span>`).join('');
 
         if (isHero) {
           return `
             <div class="atelier-panel p-6 relative overflow-hidden border-[#E5A93C]/35">
               <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="space-y-2 max-w-[460px]">
-                  <div class="flex items-center gap-2">
-                    <span class="mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#E5A93C] text-[#0A0A0C] font-semibold">TOP 1 ${isAi ? '· AI 推荐' : '· 最佳匹配'}</span>
+                <div class="space-y-2 max-w-[480px]">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#E5A93C] text-[#0A0A0C] font-semibold">TOP 1 ${isAi ? '· AI 推荐' : '· 精准首选'}</span>
                     <span class="mono text-[11px] text-[#989690]">${st.form} · ${st.source}</span>
                     ${bound ? '<span class="mono text-[10.5px] text-[#34D399]">● 当前已绑定</span>' : ''}
                   </div>
                   <h3 class="text-[22px] font-semibold text-[#F4F3EF] tracking-tight">${escapeHtml(st.name)}</h3>
                   <p class="text-[13px] text-[#D4D2CC] leading-relaxed">${escapeHtml(reasonText)}</p>
+                  ${chipsHtml ? `<div class="flex flex-wrap gap-1.5 pt-1">${chipsHtml}</div>` : ''}
                 </div>
                 <div class="text-right">
                   <div class="mono text-[34px] font-bold leading-none text-[#E5A93C]">${item.total}<span class="text-[14px] text-[#989690] font-normal">%</span></div>
-                  <div class="text-[11px] text-[#989690] mt-1">综合契合度</div>
+                  <div class="text-[11px] text-[#989690] mt-1">精准契合度</div>
                 </div>
               </div>
 
               <div class="mt-5 grid grid-cols-4 gap-3 pt-4 border-t border-white/[0.06]">
-                ${[['形态 35%', bd.form, 35], ['领域 30%', bd.domain, 30], ['密度 20%', bd.density, 20], ['调性 15%', bd.tone, 15]].map(([lbl, v, max]) => `
+                ${[['形态 32', bd.form, 32], ['语义+布局 36', bd.domain, 36], ['密度 16', bd.density, 16], ['调性 16', bd.tone, 16]].map(([lbl, v, max]) => `
                   <div class="space-y-1">
                     <div class="flex justify-between text-[10.5px]"><span class="text-[#989690]">${lbl}</span><span class="mono text-[#F4F3EF]">${v}</span></div>
-                    <div class="h-1 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full bg-[#E5A93C]" style="width:${Math.round((v / max) * 100)}%"></div></div>
+                    <div class="h-1 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full bg-[#E5A93C]" style="width:${Math.min(100, Math.round((v / max) * 100))}%"></div></div>
                   </div>
                 `).join('')}
               </div>
@@ -1619,6 +1917,7 @@
               </div>
               <h4 class="text-[15.5px] font-semibold text-[#F4F3EF]">${escapeHtml(st.name)}</h4>
               <p class="text-[12px] text-[#989690] line-clamp-2 leading-relaxed">${escapeHtml(reasonText)}</p>
+              ${chipsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${chipsHtml}</div>` : ''}
             </div>
             <div class="space-y-3 pt-3 border-t border-white/[0.06]">
               <div class="flex gap-1.5">
@@ -1748,6 +2047,7 @@
       document.getElementById('ai-cfg-key').value = '';
       document.getElementById('ai-cfg-model').value = '';
       document.getElementById('ai-test-result').classList.add('hidden');
+      refreshAtelierSelect(document.getElementById('ai-cfg-mode'));
     }
 
     function editAiProfile(id) {
@@ -1762,6 +2062,7 @@
       document.getElementById('ai-cfg-key').value = p.key || '';
       document.getElementById('ai-cfg-model').value = p.model || '';
       document.getElementById('ai-test-result').classList.add('hidden');
+      refreshAtelierSelect(document.getElementById('ai-cfg-mode'));
     }
 
     function activateAiProfile(id) {
@@ -1800,6 +2101,7 @@
       document.getElementById('ai-cfg-mode').value = item.mode;
       document.getElementById('ai-cfg-url').value = item.url;
       document.getElementById('ai-cfg-model').value = item.model;
+      refreshAtelierSelect(document.getElementById('ai-cfg-mode'));
     }
 
     function saveAiProfile() {
@@ -2085,17 +2387,25 @@
           wrap.appendChild(img);
           dSlot.appendChild(wrap);
         } else if (style.url && style.url.startsWith('http')) {
-          const { wrap, img } = attachFullFitImage(`https://s0.wp.com/mshots/v1/${encodeURIComponent(style.url)}?w=1280&h=960`);
-          const timer = setTimeout(() => { img.src = ''; }, 5000);
-          img.onload = () => {
-            clearTimeout(timer);
-            if (dSlot && dSlot.isConnected) {
-              wrap.appendChild(img);
-              dSlot.appendChild(wrap);
-              requestAnimationFrame(() => { img.style.opacity = '1'; });
-            }
-          };
-          img.onerror = () => clearTimeout(timer);
+          const mshotUrl = `https://s0.wp.com/mshots/v1/${encodeURIComponent(style.url)}?w=1280&h=960`;
+          const { wrap, img } = attachFullFitImage(mshotUrl);
+          if (loadedCoverCache.has(mshotUrl)) {
+            img.style.opacity = '1';
+            wrap.appendChild(img);
+            dSlot.appendChild(wrap);
+          } else {
+            const timer = setTimeout(() => { img.src = ''; }, 5000);
+            img.onload = () => {
+              clearTimeout(timer);
+              loadedCoverCache.add(mshotUrl);
+              if (dSlot && dSlot.isConnected) {
+                wrap.appendChild(img);
+                dSlot.appendChild(wrap);
+                requestAnimationFrame(() => { img.style.opacity = '1'; });
+              }
+            };
+            img.onerror = () => clearTimeout(timer);
+          }
         }
       } else if (atlasView === 'live') {
         const box = document.createElement('div');
@@ -2235,7 +2545,8 @@
       `).join('');
       setExtTab('shot');
       document.getElementById('modal-external').classList.remove('hidden');
-      updateExtLivePreview();
+      refreshAtelierSelect(document.getElementById('ext-form'));
+      renderExtLivePreviewNow();
     }
 
     function closeExternalCaptureModal() { document.getElementById('modal-external').classList.add('hidden'); }
@@ -2395,6 +2706,10 @@
     }
 
     function updateExtLivePreview() {
+      scheduleExtLivePreview();
+    }
+
+    function renderExtLivePreviewNow() {
       const box = document.getElementById('ext-live-preview-box');
       if (!box) return;
       const draft = buildDraftExternalStyle();
@@ -2749,6 +3064,7 @@
 
     // ---------- BOOT ----------
     window.addEventListener('DOMContentLoaded', () => {
+      refreshAllAtelierSelects();
       updateTopbar();
       switchModule('spec');
     });
