@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI Atlas OS — Obsidian Atelier 设计与智能体工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0A0A0C;
+      --bg-surface: #121215;
+      --bg-elevated: #1A1A1F;
+      --bg-hover: #212128;
+      --border-hairline: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-ivory: #F4F3EF;
+      --text-secondary: #989690;
+      --text-muted: #5F5E5A;
+      --accent-gold: #E5A93C;
+      --accent-mint: #34D399;
+      --accent-coral: #F87171;
+    }
+
+    * { box-sizing: border-box; border-color: var(--border-hairline); }
+
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-ivory);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Subtle architectural ambient light */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(229, 169, 60, 0.06), transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .font-serif-editorial { font-family: 'Instrument Serif', Georgia, serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Refined Surfaces — soft depth, zero visual noise */
+    .atelier-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+    }
+
+    .atelier-subtle {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+    }
+
+    /* Clean Inputs */
+    .atelier-input {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-ivory);
+      border-radius: 10px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .atelier-input:hover {
+      border-color: var(--border-strong);
+    }
+    .atelier-input:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(244, 243, 239, 0.38);
+      box-shadow: 0 0 0 3px rgba(244, 243, 239, 0.06);
+    }
+    .atelier-input::placeholder { color: var(--text-muted); }
+
+    /* Stark Ivory Primary CTA */
+    .btn-ivory {
+      background: var(--text-ivory);
+      color: #0A0A0C;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-ivory:hover { opacity: 0.92; }
+    .btn-ivory:active { transform: scale(0.985); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-ivory);
+      border-radius: 10px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-strong);
+    }
+
+    /* Segmented Pill Control */
+    .seg-wrap {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-hairline);
+      padding: 3px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .seg-btn:hover { color: var(--text-ivory); }
+    .seg-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-ivory);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Range Slider */
+    input[type="range"] { -webkit-appearance: none; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: rgba(255,255,255,0.12); border-radius: 99px; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px; border-radius: 99px;
+      background: var(--text-ivory); border: 2px solid #0A0A0C; margin-top: -5.5px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-fade { animation: fadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .drawer-anim { animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden selection:bg-[#E5A93C]/25 selection:text-[#F4F3EF]">
+
+  <!-- ================= MINIMAL STUDIO HEADER (56px) ================= -->
+  <header class="h-[56px] px-5 border-b border-white/[0.06] bg-[#0A0A0C]/85 backdrop-blur-md flex items-center justify-between gap-4 shrink-0 relative z-30">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-7 h-7 rounded-[8px] bg-[#F4F3EF] text-[#0A0A0C] flex items-center justify-center font-bold text-[13px] tracking-tighter">
+          A
+        </div>
+        <span class="font-semibold text-[15px] tracking-tight text-[#F4F3EF]">UI Atlas</span>
+        <span class="font-serif-editorial italic text-[15px] text-[#E5A93C] -ml-1">Atelier</span>
+      </div>
+
+      <div class="h-4 w-[1px] bg-white/10 hidden md:block"></div>
+
+      <!-- Active Project Selector (Clean, zero clutter) -->
+      <div class="hidden md:flex items-center gap-2 min-w-0">
+        <select id="topbar-project-select" onchange="selectActiveProject(this.value)" class="atelier-input h-[32px] px-3 text-[12.5px] font-medium max-w-[210px] truncate cursor-pointer"></select>
+        <span id="topbar-style-badge" class="hidden lg:inline-flex items-center gap-1.5 text-[11.5px] text-[#989690] px-2.5 py-1 rounded-full bg-white/[0.03] border border-white/[0.06] truncate max-w-[180px]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#E5A93C]"></span>
+          <span id="topbar-style-text" class="truncate">Linear Precision Dark</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 shrink-0">
+      <!-- AI Engine Status Pill -->
+      <button onclick="openAiConfigModal()" class="h-[32px] px-3 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[12px] flex items-center gap-2 transition-colors">
+        <span id="topbar-ai-dot" class="w-1.5 h-1.5 rounded-full bg-[#5F5E5A]"></span>
+        <span id="topbar-ai-label" class="text-[#989690]">AI 引擎</span>
+      </button>
+
+      <!-- Import External Resource -->
+      <button onclick="openExternalCaptureModal()" class="btn-ghost h-[32px] px-3.5 text-[12px] font-medium flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-[#E5A93C]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>导入灵感</span>
+      </button>
+
+      <!-- Primary CTA -->
+      <button onclick="openProjectDrawer(null)" class="btn-ivory h-[32px] px-3.5 text-[12px] flex items-center gap-1.5">
+        <span>新建项目</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN SHELL ================= -->
+  <div class="flex flex-1 min-h-0 overflow-hidden relative z-10">
+
+    <!-- SLEEK NAVIGATION SIDEBAR -->
+    <aside class="w-[62px] md:w-[216px] border-r border-white/[0.06] bg-[#0A0A0C]/70 flex flex-col justify-between shrink-0 select-none">
+      <nav class="p-3 space-y-1">
+        <div class="hidden md:block px-3 pt-2 pb-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#5F5E5A]">Workspace</div>
+
+        <button onclick="switchModule('projects')" id="nav-projects" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="hidden md:inline truncate">项目与档案</span>
+        </button>
+
+        <button onclick="switchModule('spec')" id="nav-spec" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+          <span class="hidden md:inline truncate">Spec 与智能推荐</span>
+        </button>
+
+        <button onclick="switchModule('atlas')" id="nav-atlas" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+          <span class="hidden md:inline truncate">风格全景库</span>
+        </button>
+
+        <div class="hidden md:block px-3 pt-4 pb-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#5F5E5A]">Engineering</div>
+
+        <button onclick="switchModule('pipeline')" id="nav-pipeline" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="hidden md:inline truncate">Agentic 流水线</span>
+        </button>
+
+        <button onclick="switchModule('qa')" id="nav-qa" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden md:inline truncate">红框审查台</span>
+        </button>
+
+        <button onclick="switchModule('skills')" id="nav-skills" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+          <span class="hidden md:inline truncate">Skill 技能库</span>
+        </button>
+      </nav>
+
+      <!-- Minimal Bottom Status -->
+      <div class="hidden md:block p-3.5 border-t border-white/[0.06] space-y-2.5">
+        <div class="flex items-center justify-between text-[11.5px] text-[#989690] px-1">
+          <span>流水线进度</span>
+          <span id="topbar-progress-text" class="mono text-[#34D399]">2/6</span>
+        </div>
+        <div class="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden">
+          <div id="topbar-progress-bar" class="h-full bg-[#34D399] transition-all duration-300" style="width: 33%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-[#5F5E5A] px-1 pt-1">
+          <span><strong id="sb-style-count" class="text-[#989690] mono">14</strong> 风格</span>
+          <span><strong id="sb-ext-count" class="text-[#E5A93C] mono">0</strong> 外部</span>
+          <button onclick="exportAllWorkspaceBackup()" class="hover:text-[#F4F3EF] transition-colors">备份 ↓</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN WORKSPACE ================= -->
+    <main class="flex-1 min-w-0 min-h-0 overflow-hidden relative">
+
+      <!-- =================================================================
+           MODULE 01: PROJECTS (Clean Editorial Overview)
+           ================================================================= -->
+      <section id="mod-projects" class="h-full overflow-y-auto px-6 py-7 md:px-10 md:py-8">
+        <div class="max-w-[1260px] mx-auto space-y-8 anim-fade">
+          <!-- Editorial Hero Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.14em] text-[#E5A93C] font-medium mb-1.5">Project Archive &amp; Pipeline</div>
+              <h1 class="text-[28px] md:text-[32px] font-semibold tracking-tight text-[#F4F3EF] leading-tight">
+                项目看板与<span class="font-serif-editorial italic font-normal text-[#E5A93C] ml-1.5">交付档案</span>
+              </h1>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button onclick="exportProjectsRecordMd()" class="btn-ghost h-[34px] px-3.5 text-[12px]">导出履历 MD</button>
+              <button onclick="openProjectDrawer(null)" class="btn-ivory h-[34px] px-4 text-[12.5px]">+ 添加待开发项目</button>
+            </div>
+          </div>
+
+          <!-- Typographic Stat Strip (No heavy nested boxes) -->
+          <div id="proj-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-6 py-5 border-y border-white/[0.06]"></div>
+
+          <!-- Clean Filter Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="seg-wrap">
+              <button onclick="setProjectFilter('all')" id="pfilt-all" class="seg-btn active">全部</button>
+              <button onclick="setProjectFilter('backlog')" id="pfilt-backlog" class="seg-btn">待开发</button>
+              <button onclick="setProjectFilter('active')" id="pfilt-active" class="seg-btn">开发中</button>
+              <button onclick="setProjectFilter('shipped')" id="pfilt-shipped" class="seg-btn">已交付</button>
+            </div>
+            <input type="text" id="proj-search" oninput="renderProjectsModule()" placeholder="搜索项目或开发形态..." class="atelier-input h-[34px] px-3.5 text-[12.5px] w-full sm:w-[240px]">
+          </div>
+
+          <!-- Airy Project Cards -->
+          <div id="proj-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           MODULE 02: SPEC & SMART RECOMMENDATION (Redesigned — Clean, Focused, Editorial)
+           ================================================================= -->
+      <section id="mod-spec" class="hidden h-full overflow-y-auto px-6 py-7 md:px-10 md:py-8">
+        <div class="max-w-[1320px] mx-auto space-y-7 anim-fade">
+          <!-- Clean Page Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.14em] text-[#E5A93C] font-medium mb-1.5">Spec Studio &amp; Precision Matching</div>
+              <h1 class="text-[28px] md:text-[32px] font-semibold tracking-tight text-[#F4F3EF] leading-tight">
+                定义你的产品，<span class="font-serif-editorial italic font-normal text-[#E5A93C]">匹配最佳视觉基因</span>
+              </h1>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button onclick="copyText(getCompiledSpecText(), '已复制完整 SPEC.md')" class="btn-ghost h-[34px] px-3.5 text-[12px]">复制 SPEC.md</button>
+              <button onclick="copyAgentPlanningPrompt()" class="btn-ivory h-[34px] px-4 text-[12.5px]">复制 Agent 规划 Prompt</button>
+            </div>
+          </div>
+
+          <!-- Asymmetric 5 / 7 Split with Generous Gap -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+            <!-- LEFT 5 COLS: Distraction-Free Brief Composer with Progressive Disclosure -->
+            <div class="lg:col-span-5 atelier-panel p-6 space-y-5">
+              <!-- Clean Sub-tab Switcher (Eliminates 70% of clutter!) -->
+              <div class="flex items-center justify-between">
+                <div class="seg-wrap">
+                  <button onclick="setSpecTab('brief')" id="stab-brief" class="seg-btn active">核心简报</button>
+                  <button onclick="setSpecTab('details')" id="stab-details" class="seg-btn">规格细节</button>
+                  <button onclick="setSpecTab('md')" id="stab-md" class="seg-btn">SPEC.md</button>
+                </div>
+                <span class="mono text-[10.5px] text-[#5F5E5A]">AUTO-SAVED</span>
+              </div>
+
+              <!-- TAB 1: Core Brief (Clean & Focused) -->
+              <div id="spec-pane-brief" class="space-y-5">
+                <!-- Project Name -->
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">项目名称</label>
+                  <input id="spec-name" oninput="saveActiveSpecFromUI()" placeholder="输入产品名称..." class="atelier-input w-full h-[38px] px-3.5 text-[14px] font-medium">
+                </div>
+
+                <!-- Visual Form Factor Pills (Instead of cramped dropdown) -->
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-2">开发形态 <span class="text-[#5F5E5A] font-normal">· 占 35% 匹配权重</span></label>
+                  <div id="spec-form-pills" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Main Natural Language Idea -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-[11.5px] font-medium text-[#989690]">核心场景与产品想法</label>
+                    <div class="flex gap-1.5">
+                      <button onclick="fillSpecPreset('ai')" class="text-[11px] text-[#989690] hover:text-[#F4F3EF] transition-colors">AI 网关</button>
+                      <span class="text-white/15">·</span>
+                      <button onclick="fillSpecPreset('ext')" class="text-[11px] text-[#989690] hover:text-[#F4F3EF] transition-colors">插件</button>
+                      <span class="text-white/15">·</span>
+                      <button onclick="fillSpecPreset('fin')" class="text-[11px] text-[#989690] hover:text-[#F4F3EF] transition-colors">终端</button>
+                      <span class="text-white/15">·</span>
+                      <button onclick="fillSpecPreset('brand')" class="text-[11px] text-[#989690] hover:text-[#F4F3EF] transition-colors">官网</button>
+                    </div>
+                  </div>
+                  <textarea id="spec-tasks" rows="4" oninput="saveActiveSpecFromUI()" class="atelier-input w-full p-3.5 text-[13px] leading-relaxed resize-none" placeholder="用自然语言描述：给谁用、解决什么问题、有哪些核心交互与数据..."></textarea>
+                </div>
+
+                <!-- Minimal Tone & Density Row -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">视觉调性</label>
+                    <select id="spec-tone" onchange="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
+                      <option value="auto">自动推断</option>
+                      <option value="dark">深色精密 (Dark)</option>
+                      <option value="light">明亮克制 (Light)</option>
+                      <option value="editorial">杂志编辑 (Editorial)</option>
+                      <option value="tactile">立体质感 (Tactile)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">信息密度</label>
+                    <select id="spec-density" onchange="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px] cursor-pointer">
+                      <option value="auto">自动推断</option>
+                      <option value="high">高密度 (数据/表格)</option>
+                      <option value="medium">均衡密度 (工作区)</option>
+                      <option value="low">宽松留白 (品牌/叙事)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: Advanced Spec Details (Hidden until needed) -->
+              <div id="spec-pane-details" class="hidden space-y-4">
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">核心页面 / 视图清单</label>
+                  <input id="spec-pages" oninput="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px]">
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">技术约束与非目标 (Non-Goals)</label>
+                  <input id="spec-constraints" oninput="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px]">
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-1.5">验收标准 (Acceptance Criteria)</label>
+                  <input id="spec-acceptance" oninput="saveActiveSpecFromUI()" class="atelier-input w-full h-[36px] px-3 text-[12.5px]">
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-medium text-[#989690] mb-2">必备界面状态覆盖</label>
+                  <div id="spec-states-box" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- TAB 3: Compiled SPEC.md -->
+              <div id="spec-pane-md" class="hidden space-y-3">
+                <pre id="spec-compiled-output" class="p-4 rounded-[10px] bg-[#0A0A0C] border border-white/[0.06] mono text-[11.5px] text-[#D4D2CC] whitespace-pre-wrap max-h-[380px] overflow-y-auto leading-relaxed"></pre>
+              </div>
+            </div>
+
+            <!-- RIGHT 7 COLS: Visual Top-3 Recommendation Showcase -->
+            <div class="lg:col-span-7 space-y-5">
+              <!-- Engine Switcher Header -->
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-[15px] font-semibold text-[#F4F3EF]">最佳参考风格推荐</h2>
+                  <p id="rec-engine-subtitle" class="text-[12px] text-[#989690] mt-0.5">四维加权算法 · 已纳入全部内置与外部导入风格</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="runLocalRecommendation()" class="btn-ghost h-[32px] px-3 text-[12px]">⚡ 算法重算</button>
+                  <button onclick="runAiRecommendation()" class="h-[32px] px-3.5 rounded-[10px] bg-[#E5A93C]/15 hover:bg-[#E5A93C]/25 border border-[#E5A93C]/35 text-[#E5A93C] text-[12px] font-medium flex items-center gap-1.5 transition-colors">
+                    <span>✦ AI 深度推荐</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- AI Status Notice -->
+              <div id="ai-rec-status" class="hidden px-4 py-2.5 rounded-[10px] bg-[#E5A93C]/10 border border-[#E5A93C]/25 text-[12px] text-[#E5A93C] flex items-center justify-between">
+                <span id="ai-rec-status-text">正在调用 AI 引擎...</span>
+                <button onclick="openAiConfigModal()" class="underline text-[11.5px]">引擎配置</button>
+              </div>
+
+              <!-- Asymmetric Top 1 Hero + Top 2 & 3 Grid -->
+              <div id="spec-match-results" class="space-y-4"></div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           MODULE 03: UI ATLAS & DNA (Refined Studio Gallery)
+           ================================================================= -->
+      <section id="mod-atlas" class="hidden h-full flex flex-col overflow-hidden">
+        <div class="flex-1 min-h-0 flex overflow-hidden">
+          <!-- Left Style Catalog (244px) -->
+          <div class="w-[244px] border-r border-white/[0.06] bg-[#0A0A0C]/60 flex flex-col shrink-0">
+            <div class="p-3.5 border-b border-white/[0.06] space-y-2.5">
+              <input id="atlas-search" oninput="renderAtlasSidebar()" placeholder="搜索风格或形态..." class="atelier-input w-full h-[32px] px-3 text-[12px]">
+              <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-[11px]" id="atlas-cat-pills"></div>
+            </div>
+            <div id="atlas-style-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
+            <div class="p-3 border-t border-white/[0.06] bg-[#0D0D10] space-y-1.5">
+              <button onclick="exportAllStylesJson()" class="btn-ghost w-full h-[30px] text-[11.5px] flex items-center justify-center gap-1.5">
+                <span>↓ 导出全部样式 (内置+外部)</span>
+              </button>
+              <button onclick="exportAllStylesMd()" class="w-full h-[26px] text-[11px] text-[#989690] hover:text-[#F4F3EF] transition-colors">
+                复制全库 DESIGN 规范汇总 MD
+              </button>
+            </div>
+          </div>
+
+          <!-- Center Stage: Dual-Device Cover / Live Specimen / 10-Dim X-Ray -->
+          <div class="flex-1 min-w-0 flex flex-col bg-[#08080A] overflow-hidden">
+            <div class="h-[52px] px-5 border-b border-white/[0.06] bg-[#0A0A0C]/90 flex items-center justify-between gap-3 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <h2 id="stage-title" class="text-[14.5px] font-semibold text-[#F4F3EF] truncate">Linear Precision Dark</h2>
+                <span id="stage-source-badge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-white/[0.05] text-[#989690] shrink-0">内置经典</span>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <div class="seg-wrap">
+                  <button onclick="setAtlasView('cover')" id="aview-cover" class="seg-btn active">双端封面</button>
+                  <button onclick="setAtlasView('live')" id="aview-live" class="seg-btn">活体标本</button>
+                  <button onclick="setAtlasView('xray')" id="aview-xray" class="seg-btn">结构解剖</button>
+                </div>
+                <button onclick="openCurrentStyleUrl()" class="btn-ghost h-[30px] px-3 text-[11.5px] hidden sm:inline-flex items-center">↗ 原站</button>
+                <button onclick="bindSelectedStyleToProject()" class="btn-ivory h-[30px] px-3 text-[11.5px]">绑定到当前项目</button>
+              </div>
+            </div>
+
+            <div class="px-5 py-2 border-b border-white/[0.04] bg-[#0B0B0E] text-[11.5px] text-[#989690] flex items-center justify-between shrink-0">
+              <span>点击封面直达原站 · 随时按 <kbd class="px-1.5 py-0.5 rounded bg-white/[0.06] mono text-[10.5px] text-[#F4F3EF]">Ctrl+V</kbd> 粘贴截图锁定 0ms 高清封面</span>
+              <button onclick="openExternalCaptureModal()" class="text-[#E5A93C] hover:underline">+ 导入外部参考</button>
+            </div>
+
+            <div id="atlas-stage-body" class="flex-1 overflow-y-auto p-5 md:p-6"></div>
+          </div>
+
+          <!-- Right DNA Panel (300px) -->
+          <div class="hidden xl:flex w-[300px] border-l border-white/[0.06] bg-[#0A0A0C]/80 flex-col shrink-0">
+            <div class="h-[52px] px-5 border-b border-white/[0.06] flex items-center justify-between shrink-0">
+              <span class="text-[13px] font-semibold text-[#F4F3EF]">防走样 DNA 规范</span>
+              <span id="dna-form-pill" class="mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#E5A93C]/15 text-[#E5A93C]">SaaS</span>
+            </div>
+            <div id="atlas-dna-body" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           MODULE 04: AGENTIC ENGINEERING PIPELINE
+           ================================================================= -->
+      <section id="mod-pipeline" class="hidden h-full overflow-y-auto px-6 py-7 md:px-10 md:py-8">
+        <div class="max-w-[1260px] mx-auto space-y-7 anim-fade">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.14em] text-[#E5A93C] font-medium mb-1.5">Spec-Driven Agentic Engineering</div>
+              <h1 class="text-[28px] font-semibold tracking-tight text-[#F4F3EF]">
+                6 阶段<span class="font-serif-editorial italic font-normal text-[#E5A93C] ml-1.5">Agentic 执行流水线</span>
+              </h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="seg-wrap">
+                <button onclick="setToolStrategy('stitch')" id="strat-stitch" class="seg-btn active">Google Stitch 发散</button>
+                <button onclick="setToolStrategy('figma')" id="strat-figma" class="seg-btn">Figma Make 生产</button>
+              </div>
+              <button onclick="openArchiveModal()" class="btn-ivory h-[34px] px-4 text-[12.5px]">✓ 验收并归档为已交付</button>
+            </div>
+          </div>
+
+          <div id="pipeline-stages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           MODULE 05: QA & RED-BOX FEEDBACK
+           ================================================================= -->
+      <section id="mod-qa" class="hidden h-full overflow-y-auto px-6 py-7 md:px-10 md:py-8">
+        <div class="max-w-[1320px] mx-auto space-y-6 anim-fade">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.14em] text-[#E5A93C] font-medium mb-1.5">Visual QA &amp; Surgical Patching</div>
+              <h1 class="text-[28px] font-semibold tracking-tight text-[#F4F3EF]">红框<span class="font-serif-editorial italic font-normal text-[#E5A93C] ml-1.5">局部反馈审查台</span></h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="loadDemoQaScreenshot()" class="btn-ghost h-[34px] px-3.5 text-[12px]">加载示例截图</button>
+              <label class="btn-ghost h-[34px] px-3.5 text-[12px] flex items-center cursor-pointer">
+                上传截图 <input type="file" accept="image/*" onchange="handleQaImageUpload(event)" class="hidden">
+              </label>
+              <button onclick="clearQaBoxes()" class="btn-ghost h-[34px] px-3 text-[12px] text-[#989690] hover:text-[#F87171]">清空</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-4 atelier-panel p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[13.5px] font-semibold text-[#F4F3EF]">双轨质量门禁</span>
+                <span id="qa-score-pill" class="mono text-[11.5px] px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">0/12</span>
+              </div>
+              <div id="qa-checklist-box" class="space-y-1.5 text-[12.5px]"></div>
+            </div>
+
+            <div class="lg:col-span-8 space-y-5">
+              <div class="atelier-panel p-4 space-y-3">
+                <div class="flex items-center justify-between text-[12px] text-[#989690]">
+                  <span>按住鼠标拖拽画编号红框 · 支持直接 <kbd class="px-1.5 py-0.5 rounded bg-white/[0.06] mono text-[10.5px] text-[#F4F3EF]">Ctrl+V</kbd> 粘贴截图</span>
+                  <span id="qa-box-count" class="mono text-[#F87171]">0 个标注</span>
+                </div>
+                <div class="rounded-[10px] overflow-hidden bg-[#08080A] border border-white/[0.06] flex items-center justify-center min-h-[300px]">
+                  <canvas id="qa-canvas" width="840" height="440" class="max-w-full h-auto cursor-crosshair block"></canvas>
+                </div>
+              </div>
+
+              <div class="atelier-panel p-5 space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13.5px] font-semibold text-[#F4F3EF]">局部修改 Patch Prompt（严禁整页重生成）</span>
+                  <button onclick="copyQaPatchPrompt()" class="btn-ivory h-[32px] px-4 text-[12px]">复制局部指令</button>
+                </div>
+                <div id="qa-annotations-list" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           MODULE 06: SKILLS LIBRARY
+           ================================================================= -->
+      <section id="mod-skills" class="hidden h-full overflow-y-auto px-6 py-7 md:px-10 md:py-8">
+        <div class="max-w-[1260px] mx-auto space-y-7 anim-fade">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.14em] text-[#E5A93C] font-medium mb-1.5">Compounding Design Intelligence</div>
+              <h1 class="text-[28px] font-semibold tracking-tight text-[#F4F3EF]">可迭代<span class="font-serif-editorial italic font-normal text-[#E5A93C] ml-1.5">Skill 技能沉淀库</span></h1>
+            </div>
+            <button onclick="distillSkillFromActiveProject()" class="btn-ivory h-[34px] px-4 text-[12.5px]">✦ 从当前项目沉淀 Skill</button>
+          </div>
+          <div id="skills-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =================================================================
+       MODAL 1: EXTERNAL RESOURCE IMPORT & LIVE PREVIEW
+       ================================================================= -->
+  <div id="modal-external" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-[1060px] max-h-[90vh] bg-[#121215] border border-white/[0.1] rounded-[16px] shadow-2xl flex flex-col overflow-hidden anim-fade">
+      <div class="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-[16px] font-semibold text-[#F4F3EF]">外部灵感采集与 UI 规则自动拆解</h3>
+          <p class="text-[12px] text-[#989690] mt-0.5">支持截图提色、跨站书签采集器或 HTML 导入，右侧 0ms 实时预览校验后一键入库。</p>
+        </div>
+        <button onclick="closeExternalCaptureModal()" class="w-8 h-8 rounded-full hover:bg-white/[0.07] text-[#989690] hover:text-[#F4F3EF] flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- LEFT 6 COLS: Source-First Wizard -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="seg-wrap w-full justify-between">
+            <button onclick="setExtTab('shot')" id="etab-shot" class="seg-btn active flex-1 text-center">截图提色</button>
+            <button onclick="setExtTab('bookmark')" id="etab-bookmark" class="seg-btn flex-1 text-center">书签采集</button>
+            <button onclick="setExtTab('manual')" id="etab-manual" class="seg-btn flex-1 text-center">手动 / HTML</button>
+            <button onclick="setExtTab('radar')" id="etab-radar" class="seg-btn flex-1 text-center">灵感雷达</button>
+          </div>
+
+          <!-- Pane 1: Screenshot Paste / Upload -->
+          <div id="ext-pane-shot" class="space-y-3">
+            <div class="p-5 rounded-[12px] border border-dashed border-white/[0.15] bg-white/[0.02] text-center space-y-2.5">
+              <div class="text-[13px] font-medium text-[#F4F3EF]">直接按 <kbd class="px-1.5 py-0.5 rounded bg-white/[0.08] mono text-[11px] text-[#E5A93C]">Ctrl+V</kbd> 粘贴任意网站或 App 截图</div>
+              <p class="text-[12px] text-[#989690]">本地 Canvas 像素聚类算法 &lt;5ms 自动提取 5 色板并判定明暗基调</p>
+              <label class="btn-ghost inline-flex items-center h-[32px] px-4 text-[12px] cursor-pointer mt-1">
+                选择本地图片 / HTML 文件
+                <input type="file" accept="image/*,.html,.htm" onchange="handleExtFileUpload(event)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- Pane 2: Bookmarklet Collector -->
+          <div id="ext-pane-bookmark" class="hidden space-y-3">
+            <div class="p-4 rounded-[12px] bg-white/[0.025] border border-white/[0.08] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-[#F4F3EF]">1. 拖到浏览器书签栏（仅需一次）</span>
+                <a id="bookmarklet-link" href="#" onclick="event.preventDefault(); showToast('请按住此按钮拖拽到浏览器书签栏使用')" class="px-3 py-1 rounded-full bg-[#E5A93C] text-[#0A0A0C] text-[11.5px] font-semibold cursor-grab">✦ UI Atlas 采集</a>
+              </div>
+              <p class="text-[11.5px] text-[#989690]">在任意外部网站点击书签，自动嗅探真实 CSS Tokens 并复制到剪贴板。</p>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-[11.5px] text-[#989690]">2. 粘贴采集到的 JSON</label>
+                <button type="button" onclick="loadSampleBookmarkletData()" class="text-[11.5px] text-[#E5A93C] hover:underline">⚡ 载入示例数据</button>
+              </div>
+              <textarea id="ext-json-paste" rows="3" placeholder='{"name":"...","url":"...","tokens":{...}}' class="atelier-input w-full p-3 mono text-[11.5px] resize-none"></textarea>
+              <button type="button" onclick="parseBookmarkletJson()" class="btn-ghost w-full h-[32px] text-[12px]">解析 JSON 并刷新预览</button>
+            </div>
+          </div>
+
+          <!-- Pane 3: Manual / HTML -->
+          <div id="ext-pane-manual" class="hidden space-y-3">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-[#989690] mb-1">主字体族</label>
+                <input id="ext-font" value="Plus Jakarta Sans" oninput="updateExtLivePreview()" class="atelier-input w-full h-[32px] px-2.5 text-[12px]">
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#989690] mb-1">圆角 Radius</label>
+                <input id="ext-radius" value="10px" oninput="updateExtLivePreview()" class="atelier-input w-full h-[32px] px-2.5 mono text-[12px]">
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#989690] mb-1">边框 Border</label>
+                <input id="ext-border" value="1px solid rgba(255,255,255,0.1)" oninput="updateExtLivePreview()" class="atelier-input w-full h-[32px] px-2.5 mono text-[11.5px]">
+              </div>
+            </div>
+            <label class="btn-ghost w-full h-[34px] text-[12px] flex items-center justify-center cursor-pointer">
+              上传本地 .html 文件自动提取色板
+              <input type="file" accept=".html,.htm" onchange="handleExtFileUpload(event)" class="hidden">
+            </label>
+          </div>
+
+          <!-- Pane 4: Inspiration Radar -->
+          <div id="ext-pane-radar" class="hidden grid grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <!-- Shared Meta & 5-Color Token Editor -->
+          <div id="ext-shared-meta" class="space-y-3.5 pt-3 border-t border-white/[0.06]">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11.5px] text-[#989690] mb-1">样本名称 *</label>
+                <input id="ext-name" oninput="updateExtLivePreview()" placeholder="如：Stripe Minimal Docs" class="atelier-input w-full h-[34px] px-3 text-[12.5px]">
+              </div>
+              <div>
+                <label class="block text-[11.5px] text-[#989690] mb-1">适用形态</label>
+                <select id="ext-form" onchange="updateExtLivePreview()" class="atelier-input w-full h-[34px] px-2.5 text-[12.5px]">
+                  <option value="Web">品牌官网 (Web)</option>
+                  <option value="SaaS">SaaS 控制台</option>
+                  <option value="Extension">浏览器插件</option>
+                  <option value="Mobile">移动 App</option>
+                  <option value="Terminal">高频终端</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11.5px] text-[#989690] mb-1">原站链接 URL</label>
+                <input id="ext-url" oninput="updateExtLivePreview()" placeholder="https://..." class="atelier-input w-full h-[34px] px-3 mono text-[12px]">
+              </div>
+              <div>
+                <label class="block text-[11.5px] text-[#989690] mb-1">场景标签 (逗号分隔)</label>
+                <input id="ext-tags" placeholder="ai, 极简, 暗黑, 金融" class="atelier-input w-full h-[34px] px-3 text-[12px]">
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11.5px]">
+                <span class="text-[#989690]">核心 5 色板 (实时同步预览)</span>
+                <span id="ext-tone-badge" class="mono text-[10.5px] px-2 py-0.5 rounded bg-white/[0.06] text-[#E5A93C]">Dark Mode</span>
+              </div>
+              <div class="grid grid-cols-5 gap-2">
+                <label class="p-2 rounded-[8px] bg-white/[0.025] border border-white/[0.06] flex flex-col items-center gap-1 cursor-pointer">
+                  <input type="color" id="ext-c-bg" value="#0A0A0C" oninput="updateExtLivePreview()" class="w-full h-6 bg-transparent border-0 cursor-pointer">
+                  <span class="text-[10px] text-[#989690]">Canvas</span>
+                </label>
+                <label class="p-2 rounded-[8px] bg-white/[0.025] border border-white/[0.06] flex flex-col items-center gap-1 cursor-pointer">
+                  <input type="color" id="ext-c-surface" value="#141418" oninput="updateExtLivePreview()" class="w-full h-6 bg-transparent border-0 cursor-pointer">
+                  <span class="text-[10px] text-[#989690]">Surface</span>
+                </label>
+                <label class="p-2 rounded-[8px] bg-white/[0.025] border border-white/[0.06] flex flex-col items-center gap-1 cursor-pointer">
+                  <input type="color" id="ext-c-primary" value="#E5A93C" oninput="updateExtLivePreview()" class="w-full h-6 bg-transparent border-0 cursor-pointer">
+                  <span class="text-[10px] text-[#989690]">Primary</span>
+                </label>
+                <label class="p-2 rounded-[8px] bg-white/[0.025] border border-white/[0.06] flex flex-col items-center gap-1 cursor-pointer">
+                  <input type="color" id="ext-c-accent" value="#34D399" oninput="updateExtLivePreview()" class="w-full h-6 bg-transparent border-0 cursor-pointer">
+                  <span class="text-[10px] text-[#989690]">Accent</span>
+                </label>
+                <label class="p-2 rounded-[8px] bg-white/[0.025] border border-white/[0.06] flex flex-col items-center gap-1 cursor-pointer">
+                  <input type="color" id="ext-c-text" value="#F4F3EF" oninput="updateExtLivePreview()" class="w-full h-6 bg-transparent border-0 cursor-pointer">
+                  <span class="text-[10px] text-[#989690]">Text</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT 6 COLS: Framed 0ms Live Preview Stage -->
+        <div class="lg:col-span-6 flex flex-col space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-[12.5px] font-semibold text-[#F4F3EF]">实时 Preview 校验舞台</span>
+              <span id="ext-preview-mode-tag" class="mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">0ms 活体标本</span>
+            </div>
+            <button type="button" id="btn-toggle-ext-shot" onclick="toggleExtPreviewShot()" class="hidden btn-ghost h-[26px] px-2.5 text-[11px]">切换 截图 / 活体标本</button>
+          </div>
+
+          <div class="flex-1 min-h-[360px] rounded-[12px] border border-white/[0.1] bg-[#0A0A0C] overflow-hidden flex flex-col">
+            <div class="h-[30px] px-3 bg-[#17171C] border-b border-white/[0.06] flex items-center justify-between shrink-0">
+              <div class="flex gap-1.5"><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span><span class="w-2 h-2 rounded-full bg-white/15"></span></div>
+              <span id="ext-preview-urlbar" class="mono text-[10.5px] text-[#989690] truncate max-w-[240px]">specimen://live-preview</span>
+              <span class="mono text-[9.5px] text-[#5F5E5A]">PREVIEW</span>
+            </div>
+            <div id="ext-live-preview-box" class="flex-1 relative overflow-auto bg-[#0A0A0C]"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-white/[0.06] bg-[#0D0D10] flex items-center justify-between shrink-0">
+        <button type="button" onclick="resetExternalCaptureForm()" class="text-[12px] text-[#989690] hover:text-[#F4F3EF]">重置表单</button>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeExternalCaptureModal()" class="btn-ghost h-[34px] px-4 text-[12px]">取消</button>
+          <button type="button" onclick="saveExternalStyleToAtlas()" class="btn-ivory h-[34px] px-5 text-[12.5px]">✦ 拆解规则并入库</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 2: CONFIGURABLE MULTI-PROVIDER AI ENGINE
+       ================================================================= -->
+  <div id="modal-ai-config" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-[820px] max-h-[88vh] bg-[#121215] border border-white/[0.1] rounded-[16px] shadow-2xl flex flex-col overflow-hidden anim-fade">
+      <div class="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
+        <div>
+          <h3 class="text-[16px] font-semibold text-[#F4F3EF]">自定义 AI 服务商与模型管理</h3>
+          <p class="text-[12px] text-[#989690] mt-0.5">可自由添加任意服务商、中转接口、本地模型及任意 Model ID，密钥仅存于本地浏览器。</p>
+        </div>
+        <button onclick="closeAiConfigModal()" class="w-8 h-8 rounded-full hover:bg-white/[0.07] text-[#989690] hover:text-[#F4F3EF] flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        <!-- LEFT 5 COLS: Saved Custom Provider Profiles -->
+        <div class="md:col-span-5 flex flex-col space-y-3 border-b md:border-b-0 md:border-r border-white/[0.06] pb-4 md:pb-0 md:pr-5">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#989690]">已配置的服务商 (<span id="ai-profile-count" class="mono">0</span>)</span>
+            <button onclick="startNewAiProfile()" class="text-[11.5px] font-medium text-[#E5A93C] hover:underline">+ 新增自定义</button>
+          </div>
+          <div id="ai-profiles-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- RIGHT 7 COLS: Add / Edit Any Provider & Model Form -->
+        <div class="md:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <span id="ai-form-title" class="text-[13px] font-semibold text-[#F4F3EF]">新增自定义服务商</span>
+            <span class="mono text-[10.5px] text-[#5F5E5A]">支持任意模型</span>
+          </div>
+
+          <!-- Quick Fill Templates -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] text-[#5F5E5A]">快捷填入模板（填入后所有字段仍可完全自由修改）：</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyAiPreset('custom')" class="btn-ghost px-2.5 py-1 text-[11px] text-[#E5A93C]">✦ 完全自定义</button>
+              <button type="button" onclick="applyAiPreset('openai')" class="btn-ghost px-2.5 py-1 text-[11px]">OpenAI</button>
+              <button type="button" onclick="applyAiPreset('deepseek')" class="btn-ghost px-2.5 py-1 text-[11px]">DeepSeek</button>
+              <button type="button" onclick="applyAiPreset('openrouter')" class="btn-ghost px-2.5 py-1 text-[11px]">OpenRouter</button>
+              <button type="button" onclick="applyAiPreset('siliconflow')" class="btn-ghost px-2.5 py-1 text-[11px]">硅基流动</button>
+              <button type="button" onclick="applyAiPreset('gemini')" class="btn-ghost px-2.5 py-1 text-[11px]">Gemini</button>
+              <button type="button" onclick="applyAiPreset('groq')" class="btn-ghost px-2.5 py-1 text-[11px]">Groq</button>
+              <button type="button" onclick="applyAiPreset('ollama')" class="btn-ghost px-2.5 py-1 text-[11px]">本地 Ollama</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="ai-cfg-id">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11.5px] text-[#989690] mb-1">服务商名称 *</label>
+              <input id="ai-cfg-name" placeholder="如：自建中转 / 火山引擎 / DeepSeek" class="atelier-input w-full h-[35px] px-3 text-[12.5px]">
+            </div>
+            <div>
+              <label class="block text-[11.5px] text-[#989690] mb-1">接口路径模式</label>
+              <select id="ai-cfg-mode" class="atelier-input w-full h-[35px] px-2.5 text-[12px] cursor-pointer">
+                <option value="openai">Base URL (自动拼接 /chat/completions)</option>
+                <option value="full">完整 Endpoint URL (原样直连)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11.5px] text-[#989690] mb-1">API Base URL / 完整接口地址 *</label>
+            <input id="ai-cfg-url" placeholder="https://api.example.com/v1" class="atelier-input w-full h-[35px] px-3 mono text-[12px]">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11.5px] text-[#989690] mb-1">API Key <span class="text-[#5F5E5A]">(本地模型可留空)</span></label>
+              <input id="ai-cfg-key" type="password" placeholder="sk-..." class="atelier-input w-full h-[35px] px-3 mono text-[12px]">
+            </div>
+            <div>
+              <label class="block text-[11.5px] text-[#989690] mb-1">模型名称 (任意 Model ID) *</label>
+              <input id="ai-cfg-model" placeholder="如：deepseek-v3 / claude-3-7-sonnet / qwen2.5" class="atelier-input w-full h-[35px] px-3 mono text-[12px]">
+            </div>
+          </div>
+
+          <div id="ai-test-result" class="hidden p-3 rounded-[10px] bg-white/[0.03] border border-white/[0.06] text-[12px] mono break-all"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="testAiConnection()" class="btn-ghost h-[34px] px-3.5 text-[12px] text-[#E5A93C]">测试当前配置</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeAiConfigModal()" class="btn-ghost h-[34px] px-3.5 text-[12px]">关闭</button>
+              <button type="button" onclick="saveAiProfile()" class="btn-ivory h-[34px] px-4 text-[12.5px]">保存并设为当前引擎</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       DRAWER: PROJECT CREATE / EDIT
+       ================================================================= -->
+  <div id="proj-drawer-bg" onclick="closeProjectDrawer()" class="hidden fixed inset-0 bg-black/65 backdrop-blur-[2px] z-40"></div>
+  <aside id="proj-drawer" class="hidden fixed top-0 right-0 h-full w-full max-w-[440px] bg-[#121215] border-l border-white/[0.08] z-50 flex flex-col drawer-anim">
+    <div class="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
+      <h3 id="proj-drawer-title" class="text-[15px] font-semibold text-[#F4F3EF]">新建项目</h3>
+      <button onclick="closeProjectDrawer()" class="text-[#989690] hover:text-[#F4F3EF]">✕</button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-6 space-y-4">
+      <input type="hidden" id="pd-id">
+      <div>
+        <label class="block text-[11.5px] text-[#989690] mb-1.5">项目名称 *</label>
+        <input id="pd-name" class="atelier-input w-full h-[36px] px-3 text-[13px]">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11.5px] text-[#989690] mb-1.5">状态</label>
+          <select id="pd-status" class="atelier-input w-full h-[36px] px-2.5 text-[12.5px]">
+            <option value="backlog">待开发</option>
+            <option value="active">开发中</option>
+            <option value="shipped">已交付</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11.5px] text-[#989690] mb-1.5">开发形态</label>
+          <select id="pd-form" class="atelier-input w-full h-[36px] px-2.5 text-[12.5px]">
+            <option value="SaaS">SaaS 后台</option>
+            <option value="Web">Web 官网</option>
+            <option value="Extension">浏览器插件</option>
+            <option value="Mobile">移动 App</option>
+            <option value="Terminal">高频终端</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11.5px] text-[#989690] mb-1.5">绑定 UI 风格</label>
+        <select id="pd-style" class="atelier-input w-full h-[36px] px-2.5 text-[12.5px]"></select>
+      </div>
+      <div>
+        <label class="block text-[11.5px] text-[#989690] mb-1.5">核心需求简述</label>
+        <textarea id="pd-tasks" rows="4" class="atelier-input w-full p-3 text-[12.5px] resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-[11.5px] text-[#989690] mb-1.5">版本 / 线上地址</label>
+        <input id="pd-url" placeholder="v1.0.0 · https://..." class="atelier-input w-full h-[36px] px-3 mono text-[12px]">
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-white/[0.06] bg-[#0D0D10] flex justify-end gap-2.5">
+      <button onclick="closeProjectDrawer()" class="btn-ghost h-[34px] px-4 text-[12px]">取消</button>
+      <button onclick="saveProjectFromDrawer()" class="btn-ivory h-[34px] px-5 text-[12.5px]">保存项目</button>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-[60] pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ================= APPLICATION ENGINE ================= -->
+  <script>
+    const STORAGE_KEY = 'ui_atlas_os_v35_state';
+    const AI_CFG_KEY = 'ui_atlas_os_v35_ai_cfg';
+
+    const FORM_OPTIONS = [
+      { id: 'SaaS', label: 'SaaS 控制台' },
+      { id: 'Web', label: '品牌官网' },
+      { id: 'Extension', label: '浏览器插件' },
+      { id: 'Mobile', label: '移动 App' },
+      { id: 'Terminal', label: '高频终端' }
+    ];
+
+    const BUILTIN_STYLES = [
+      {
+        id: 'linear-dark', name: 'Linear Precision Dark', category: 'SaaS 标杆', form: 'SaaS', tone: 'dark', density: 'high',
+        url: 'https://linear.app', source: '内置经典',
+        tags: ['ai', '路由', '网关', '开发', 'api', 'saas', '暗黑', '极简', '工程', '效率', '项目管理', '控制台', '高密度'],
+        desc: '1px 极细边框、石墨暗底与高对比等宽数字，工程级控制台典范。',
+        tokens: { bg: '#090A0F', surface: '#11131A', primary: '#5E6AD2', accent: '#38BDF8', text: '#F3F4F6', border: '1px solid #222634', radius: '6px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: 'none', h1: '24px / 700', body: '13px / 1.55', grid: '220px Sidebar + 12-col Fluid', motion: '150ms cubic-bezier(.16,1,.3,1)' },
+        guardrails: ['严禁大面积投影，所有层次由 1px 极细边框与微弱明度差构建', '所有数值、延迟、费用强制使用 JetBrains Mono + tabular-nums', '统一圆角 6px/8px，禁止混用大圆角'],
+        freedom: ['可自定义品牌主强调色（如电光青、靛蓝或翡翠绿）', '可按业务自由编排顶部指标卡与右侧抽屉结构']
+      },
+      {
+        id: 'vercel-geist', name: 'Vercel Geist Monochrome', category: 'SaaS 标杆', form: 'SaaS', tone: 'dark', density: 'medium',
+        url: 'https://vercel.com', source: '内置经典',
+        tags: ['开发', '云原生', '部署', 'api', '极简', '黑白', '暗黑', 'ai', '工具', 'saas'],
+        desc: '极致克制的纯黑与高反差纯白骨架，突出代码与部署状态确定性。',
+        tokens: { bg: '#000000', surface: '#0A0A0A', primary: '#FFFFFF', accent: '#0070F3', text: '#EDEDED', border: '1px solid #262626', radius: '6px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 0 0 1px #333', h1: '28px / 700', body: '14px / 1.5', grid: 'Top Tabs + 1200px Container', motion: '120ms ease' },
+        guardrails: ['纯黑底色配高对比白字，仅在状态点与关键操作使用语义色', '顶部采用双层极简 Tab 导航替代厚重侧栏'],
+        freedom: ['可自由设计部署拓扑图或实时日志流样式', '卡片内部图标与空状态插画可做品牌化微调']
+      },
+      {
+        id: 'stripe-light', name: 'Stripe Editorial FinTech', category: 'SaaS 标杆', form: 'Web', tone: 'light', density: 'medium',
+        url: 'https://stripe.com', source: '内置经典',
+        tags: ['支付', '金融', '官网', '商业', 'saas', '明亮', '渐变', '专业', 'b2b', 'api'],
+        desc: '清爽亮白网格叠加极光渐变点缀，商业级信任感与排版层级标杆。',
+        tokens: { bg: '#F6F9FC', surface: '#FFFFFF', primary: '#635BFF', accent: '#00D4FF', text: '#0A2540', border: '1px solid #E3E8EE', radius: '8px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 6px 24px rgba(10,37,64,0.06)', h1: '40px / 800', body: '15px / 1.6', grid: '1080px Editorial Grid', motion: '200ms ease-out' },
+        guardrails: ['深海蓝 #0A2540 作为正文主色替代纯黑，提升柔和专业度', '卡片使用极轻弥散阴影而非生硬黑边'],
+        freedom: ['首屏流体渐变色系可根据产品行业自由替换', '交互式 API 演示区块可按核心卖点定制']
+      },
+      {
+        id: 'raycast-ext', name: 'Raycast Command Extension', category: '插件专场', form: 'Extension', tone: 'dark', density: 'high',
+        url: 'https://www.raycast.com', source: '内置经典',
+        tags: ['插件', 'extension', '命令', '快捷', '效率', '搜索', '键盘', '暗黑', '工具', 'ai'],
+        desc: '键盘优先的毛玻璃命令面板，极高信息效率与毫秒级筛选反馈。',
+        tokens: { bg: '#101114', surface: '#181A20', primary: '#FF6363', accent: '#38BDF8', text: '#F4F4F5', border: '1px solid #272A34', radius: '10px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 20px 50px rgba(0,0,0,0.55)', h1: '16px / 600', body: '13px / 1.4', grid: '380px Command List + Footer Bar', motion: '100ms ease-out' },
+        guardrails: ['顶部固定无边框搜索栏，底部常驻快捷键提示栏 (↵ / ⌘K)', '列表行高严格控制在 36~40px，聚焦态高亮整行'],
+        freedom: ['可自定义右侧详情预览区或快捷动作菜单', '高亮强调色可替换为品牌色']
+      },
+      {
+        id: 'arc-sidebar-ext', name: 'Arc Glass Sidebar Extension', category: '插件专场', form: 'Extension', tone: 'dark', density: 'medium',
+        url: 'https://arc.net', source: '内置经典',
+        tags: ['插件', 'extension', '侧边栏', '标签页', '剪藏', '笔记', 'ai', '阅读', '毛玻璃'],
+        desc: '专为浏览器侧边栏打造的沉浸式半透明卡片流，温和且极具空间感。',
+        tokens: { bg: '#141625', surface: '#1E2136', primary: '#818CF8', accent: '#34D399', text: '#F1F5F9', border: '1px solid rgba(255,255,255,0.1)', radius: '12px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 8px 24px rgba(0,0,0,0.35)', h1: '17px / 700', body: '13px / 1.5', grid: '360px Vertical Stack', motion: '180ms cubic-bezier(.22,1,.36,1)' },
+        guardrails: ['所有卡片采用 12px 圆角与柔和内发光边框，避免尖锐割裂感', '单列垂直流设计，杜绝横向滚动条'],
+        freedom: ['背景主题渐变可随用户空间自由切换', '支持折叠分组与拖拽排序交互']
+      },
+      {
+        id: 'phantom-wallet-ext', name: 'Web3 Vault Popup Extension', category: '插件专场', form: 'Extension', tone: 'dark', density: 'medium',
+        url: 'https://phantom.app', source: '内置经典',
+        tags: ['插件', 'extension', '钱包', 'crypto', 'web3', '加密', '资产', '安全', '暗黑'],
+        desc: '360×600 经典弹窗比例，突出核心余额数字、大圆角动作按钮与安全状态。',
+        tokens: { bg: '#13131A', surface: '#1E1E2A', primary: '#AB9FF2', accent: '#22C55E', text: '#FFFFFF', border: '1px solid #2C2C3E', radius: '14px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 12px 32px rgba(0,0,0,0.4)', h1: '28px / 700', body: '13px / 1.45', grid: '360x600 Popup + Bottom Tab', motion: '160ms ease' },
+        guardrails: ['首屏居中超大等宽资产/核心状态数字，下方 4 个圆形快捷动作按钮', '底部固定 4~5 项图标导航栏'],
+        freedom: ['主色调与卡片徽章可按业务安全等级自定义', '资产/密钥行可自由扩展实时涨跌或状态标签']
+      },
+      {
+        id: 'bloomberg-terminal', name: 'Bloomberg Quant Terminal', category: '高频终端', form: 'Terminal', tone: 'dark', density: 'high',
+        url: 'https://www.bloomberg.com/professional', source: '内置经典',
+        tags: ['金融', '量化', '交易', '监控', '套利', 'crypto', '行情', '终端', '高密度', '数据', '表格', '实时'],
+        desc: '极致信息密度与零浪费像素，专为实时行情、套利监控与运维观测打造。',
+        tokens: { bg: '#05070A', surface: '#0C1017', primary: '#F59E0B', accent: '#10B981', text: '#E5E7EB', border: '1px solid #1E2532', radius: '3px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: 'none', h1: '16px / 700', body: '11.5px / 1.35', grid: 'Multi-Pane Split Grid', motion: '80ms linear' },
+        guardrails: ['超紧圆角 (2~4px) 与高对比红绿/琥珀语义色，严禁多余留白', '全表格等宽数字右对齐，支持毫秒级数据闪烁反馈'],
+        freedom: ['分屏面板比例与图表类型可按监控指标自由组合', '支持自定义告警阈值高亮色']
+      },
+      {
+        id: 'apple-bento', name: 'Apple Bento Product Grid', category: '品牌官网', form: 'Web', tone: 'light', density: 'low',
+        url: 'https://www.apple.com', source: '内置经典',
+        tags: ['官网', '品牌', '硬件', 'ai', '产品', '发布', '便当盒', 'bento', '极简', '留白', '高级'],
+        desc: '模块化便当盒卡片网格与大字号排版，一屏讲清复杂产品的核心卖点。',
+        tokens: { bg: '#F5F5F7', surface: '#FFFFFF', primary: '#0071E3', accent: '#1D1D1F', text: '#1D1D1F', border: '1px solid rgba(0,0,0,0.06)', radius: '20px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 4px 20px rgba(0,0,0,0.04)', h1: '44px / 700', body: '15px / 1.55', grid: '12-Col Bento Grid', motion: '280ms cubic-bezier(.2,0,0,1)' },
+        guardrails: ['20px 大圆角便当盒卡片，每张卡片只传达 1 个核心卖点', '严格保持大面积呼吸留白与超清晰标题层级'],
+        freedom: ['卡片内部视觉呈现（3D、数据大字、微交互）可高度自由发挥', '支持明暗卡片交替混排增强节奏感']
+      },
+      {
+        id: 'swiss-editorial', name: 'Swiss International Editorial', category: '品牌官网', form: 'Web', tone: 'editorial', density: 'low',
+        url: 'https://www.siteinspire.com', source: '内置经典',
+        tags: ['杂志', '设计', '作品集', '工作室', '官网', '瑞士', '网格', '排版', '艺术', '极简', '编辑'],
+        desc: '严格的瑞士国际主义网格、大胆无衬线字阶与克制的留白美学。',
+        tokens: { bg: '#FAFAF8', surface: '#FFFFFF', primary: '#E11D48', accent: '#111111', text: '#111111', border: '1px solid #D4D4D0', radius: '0px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: 'none', h1: '48px / 800', body: '14px / 1.65', grid: '4-Col Visible Hairline Grid', motion: '180ms ease' },
+        guardrails: ['0px 直角与显式细网格分割线，完全靠字体大小与留白构建层级', '全站不超过 1 个高饱和点缀色（如瑞士红）'],
+        freedom: ['标题字重对比与图文非对称排版可大胆实验', '适合融入动态滚动文字或作品索引列表']
+      },
+      {
+        id: 'notion-clean', name: 'Notion Knowledge Workspace', category: 'SaaS 标杆', form: 'SaaS', tone: 'light', density: 'medium',
+        url: 'https://www.notion.so', source: '内置经典',
+        tags: ['文档', '知识库', '笔记', '协作', '明亮', '极简', '效率', '内容', 'saas', '教育'],
+        desc: '纸张般温润的无干扰写作与结构化数据库界面，降低用户认知负担。',
+        tokens: { bg: '#FFFFFF', surface: '#F7F7F5', primary: '#2383E2', accent: '#37352F', text: '#37352F', border: '1px solid #E9E9E7', radius: '6px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: 'none', h1: '30px / 700', body: '14px / 1.65', grid: 'Left Tree + Centered 760px Doc', motion: '140ms ease' },
+        guardrails: ['使用暖灰 #37352F 替代纯黑，弱化一切非内容装饰', '悬停才显现次级操作按钮，保持画布洁净'],
+        freedom: ['可自由扩展多视图切换（看板/表格/日历）', '块级编辑与斜杠菜单体验可按业务定制']
+      },
+      {
+        id: 'ios-calm-app', name: 'iOS Calm & Health Mobile', category: '移动 App', form: 'Mobile', tone: 'light', density: 'low',
+        url: 'https://mobbin.com', source: '内置经典',
+        tags: ['app', '移动', '手机', '健康', '睡眠', '医疗', '疗愈', '生活', '柔和', '卡片', 'c端'],
+        desc: '柔和治愈的移动端卡片流、舒适大触控热区与清晰的分步引导体验。',
+        tokens: { bg: '#F4F6FA', surface: '#FFFFFF', primary: '#4F46E5', accent: '#10B981', text: '#1E293B', border: '1px solid #E2E8F0', radius: '16px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 8px 24px rgba(30,41,59,0.06)', h1: '24px / 700', body: '14px / 1.55', grid: '390px Mobile + Bottom Tab', motion: '240ms cubic-bezier(.22,1,.36,1)' },
+        guardrails: ['所有可点击按钮高度 >= 44px，符合移动端拇指热区规范', '单屏核心操作不超过 1 个主 CTA，信息分组卡片圆角 16px'],
+        freedom: ['柔和渐变与插画氛围可贴合健康/消费/教育等具体场景', '底部导航与进度环组件可做微动效增强']
+      },
+      {
+        id: 'neo-brutalism', name: 'Neo-Brutalism Bold Web', category: '先锋创意', form: 'Web', tone: 'tactile', density: 'medium',
+        url: 'https://gumroad.com', source: '内置经典',
+        tags: ['创意', '独立开发', '创作者', '电商', '社区', '新粗野', '高对比', '潮流', '个性', '有趣'],
+        desc: '2px 纯黑硬描边、偏移实心硬阴影与高饱和撞色，极具记忆点与独立品牌个性。',
+        tokens: { bg: '#FFFDF7', surface: '#FFFFFF', primary: '#FF90E8', accent: '#FFC900', text: '#000000', border: '2px solid #000000', radius: '6px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '4px 4px 0px #000000', h1: '36px / 800', body: '14px / 1.5', grid: 'Bold Asymmetric Cards', motion: '100ms ease' },
+        guardrails: ['所有卡片与按钮统一 2px 实黑描边 + 4px 实心偏移阴影', 'Hover 交互采用位移动效（translate -2px）增强物理按压感'],
+        freedom: ['撞色组合（明黄/电粉/薄荷绿）可自由搭配', '贴纸徽章与手绘图标可大幅提升品牌趣味性']
+      },
+      {
+        id: 'supabase-console', name: 'Supabase Developer Console', category: 'SaaS 标杆', form: 'SaaS', tone: 'dark', density: 'high',
+        url: 'https://supabase.com', source: '内置经典',
+        tags: ['数据库', '后端', '开发', 'saas', '监控', '日志', '暗黑', '绿色', 'api', '密钥'],
+        desc: '深炭灰底色配合翡翠绿品牌锚点，专为数据库表、SQL、密钥与日志管理打造。',
+        tokens: { bg: '#121212', surface: '#1C1C1C', primary: '#3ECF8E', accent: '#38BDF8', text: '#EDEDED', border: '1px solid #2E2E2E', radius: '6px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: 'none', h1: '20px / 600', body: '13px / 1.5', grid: 'Icon Rail + Sub-Nav + Table', motion: '140ms ease' },
+        guardrails: ['采用双层侧边栏（极窄图标轨 + 次级目录）承载复杂系统', '翡翠绿仅用于主提交与在线健康态，保持界面克制'],
+        freedom: ['数据表行内编辑与抽屉式详情可灵活扩展', '可定制实时日志过滤条与快捷代码生成']
+      },
+      {
+        id: 'glass-spatial', name: 'Spatial Glassmorphism', category: '先锋创意', form: 'Mobile', tone: 'tactile', density: 'low',
+        url: 'https://godly.website', source: '内置经典',
+        tags: ['毛玻璃', '空间', 'ai', '助手', '语音', '多模态', '未来感', 'app', '炫酷', '展示'],
+        desc: '多层磨砂半透明质感与细腻高光描边，适合 AI 语音/多模态交互与空间计算应用。',
+        tokens: { bg: '#0D1021', surface: 'rgba(255,255,255,0.08)', primary: '#60A5FA', accent: '#C084FC', text: '#F8FAFC', border: '1px solid rgba(255,255,255,0.18)', radius: '16px', font: 'Inter, sans-serif', mono: 'JetBrains Mono', shadow: '0 12px 40px rgba(0,0,0,0.45)', h1: '28px / 700', body: '14px / 1.55', grid: 'Floating Glass Panels', motion: '240ms cubic-bezier(.16,1,.3,1)' },
+        guardrails: ['半透明面板必须配合清晰文字对比度 (>= 4.5:1) 与 1px 顶部高光边框', '背景光晕柔和克制，严禁喧宾夺主影响可读性'],
+        freedom: ['背景极光/流体氛围可随 AI 对话状态动态呼吸', '悬浮控件布局可做创新性尝试']
+      }
+    ];
+
+    const EXTERNAL_PLATFORMS = [
+      { name: 'Godly', url: 'https://godly.website', cat: 'Web 先锋', desc: '高审美交互官网精选' },
+      { name: 'Siteinspire', url: 'https://www.siteinspire.com', cat: 'Web 经典', desc: '双端封面极简排版标杆' },
+      { name: 'Awwwards', url: 'https://www.awwwards.com', cat: 'Web 创意', desc: '年度最佳网页与动效' },
+      { name: 'Saaspo', url: 'https://saaspo.com', cat: 'SaaS 官网', desc: 'SaaS 商业与定价页' },
+      { name: 'SaaSFrame', url: 'https://www.saasframe.io', cat: 'SaaS 界面', desc: '真实控制台内部流程' },
+      { name: 'Mobbin', url: 'https://mobbin.com', cat: 'Mobile App', desc: 'iOS/Android 真实交互库' },
+      { name: 'Refero', url: 'https://refero.design', cat: 'Web / App', desc: '按页面类型检索真实产品' },
+      { name: 'Land-book', url: 'https://land-book.com', cat: 'Landing', desc: '高质量产品着陆页' },
+      { name: 'Raycast Store', url: 'https://www.raycast.com/store', cat: '插件灵感', desc: '效率插件命令面板标杆' },
+      { name: 'Shadcn UI', url: 'https://ui.shadcn.com', cat: '设计系统', desc: '现代开发者组件规范' }
+    ];
+
+    const DEFAULT_PROJECTS = [
+      {
+        id: 'p-aether', name: 'AetherRoute AI 路由网关', status: 'active', form: 'SaaS', tone: 'dark', density: 'high',
+        styleId: 'linear-dark', url: '', updatedAt: '2026-12-17',
+        tasks: 'AI 多模态智能模型路由与组合引擎：根据需求自动筛选免费与付费模型，组合调用链实现免费优先、多 Key 轮询、429 熔断自动切换与成本统计。',
+        pages: '智能路由工作台, 路由网关与策略, 模型库与密钥箱, 监控与运行中心',
+        constraints: '高密度工程控制台，OpenAI 兼容接口规范，禁用多余装饰',
+        acceptance: '策略实时重算、虚拟 Key 生成、429 熔断冷却演示与日志流水',
+        states: ['加载骨架屏', '空状态引导', '429 熔断冷却态', '连通性报错态'],
+        stages: [true, true, false, false, false, false]
+      },
+      {
+        id: 'p-tabpulse', name: 'TabPulse 智能标签与剪藏插件', status: 'backlog', form: 'Extension', tone: 'dark', density: 'medium',
+        styleId: 'arc-sidebar-ext', url: '', updatedAt: '2026-12-15',
+        tasks: 'Chrome 侧边栏效率插件，一键总结当前网页结构、自动按主题归类标签页，并支持快捷命令面板搜索历史剪藏。',
+        pages: '侧边栏主面板, 快捷搜索 Popup, 设置抽屉',
+        constraints: 'Manifest V3，严格适配 360px 宽度无横向溢出',
+        acceptance: '0.2s 打开响应，支持键盘上下选择与一键复制 Markdown',
+        states: ['首次安装引导', 'AI 总结流式加载', '离线兜底态'],
+        stages: [true, false, false, false, false, false]
+      },
+      {
+        id: 'p-somnus', name: 'SOMNUS LAB 失眠干预平台', status: 'shipped', form: 'Mobile', tone: 'light', density: 'low',
+        styleId: 'ios-calm-app', url: 'v1.0.0 · https://somnus.demo.dev', updatedAt: '2026-11-28',
+        tasks: '面向失眠人群的 CBT-I 睡前评估、个性化助眠方案匹配与每日睡眠日志追踪应用。',
+        pages: '睡前评估流, 干预方案卡, 睡眠趋势页',
+        constraints: '温和无压迫感视觉，夜间护眼对比度，全触控 >= 44px',
+        acceptance: '完成 5 步评估即刻出方案，核心任务完成率 > 92%',
+        states: ['加载态', '空记录态', '弱网重试态'],
+        stages: [true, true, true, true, true, true]
+      }
+    ];
+
+    const DEFAULT_SKILLS = [
+      { id: 'sk-1', name: 'Precision Dark 开发者控制台规范', version: 'v1.2', form: 'SaaS', rules: ['强制 1px hairline 边框替代厚重阴影', '所有数值/延迟/费用强制 tabular-nums 等宽右对齐', '表单报错采用行内展开，禁止弹窗打断流'] },
+      { id: 'sk-2', name: 'Browser Extension 360px 紧凑交互规范', version: 'v1.1', form: 'Extension', rules: ['严格锁定 360~380px 宽度，零横向滚动', '顶部搜索 + 底部快捷键提示条为固定骨架', '主操作 2 步内可达'] },
+      { id: 'sk-3', name: 'Agentic 局部迭代防走样铁律', version: 'v2.0', form: 'All', rules: ['每次修改必须附带 DESIGN.md Token 锚点', '截图红框反馈严禁触发整页重写', '先写 Spec 与验收标准再写代码'] }
+    ];
+
+    const ALL_STATES = ['加载骨架屏', '空状态引导', '429 熔断冷却态', '连通性报错态', '首次安装引导', 'AI 总结流式加载', '离线兜底态', '弱网重试态'];
+    const QA_ITEMS = [
+      '布局对齐无溢出 (200% 缩放自查)', '字阶清晰 (H1/正文/辅助层级明确)', '间距符合 4px/8px 网格与呼吸留白', '色彩对比度 >= 4.5:1',
+      '表格/卡片使用真实业务数据', '按钮/抽屉/弹窗交互闭环正常', '桌面与移动端响应式无错位', '加载/空态/错误态均已补齐',
+      '代码严格引用 DESIGN.md Tokens', '零 Console 报错与未定义引用', '核心业务逻辑与本地持久化正常', '无冗余嵌套边框与视觉噪音'
+    ];
+    const PIPELINE_STAGES = [
+      { id: 0, title: '01. 结构化 Spec 与边界', role: '产品设计师', desc: '明确目标用户、核心任务、验收标准与非目标，拒绝模糊需求。' },
+      { id: 1, title: '02. 选型 & DESIGN.md', role: '视觉设计师', desc: '锁定参考风格 DNA（保底骨架 + 创意自由区），快速发散聚焦。' },
+      { id: 2, title: '03. Agent 拆解与规划', role: 'UX 架构师', desc: '让 AI Agent 拆解页面结构、状态机与组件清单，识别风险。' },
+      { id: 3, title: '04. Agent 编码 + 自测', role: '前端 Agent', desc: '严格遵循 DESIGN.md 生成代码，跑通核心交互与边界状态。' },
+      { id: 4, title: '05. 截图 + 红框局部打磨', role: 'UI 审查师', desc: '放大检查对齐与细节，通过红框精准局部修正（严禁整页重写）。' },
+      { id: 5, title: '06. 终验 & 沉淀 Skill', role: '迭代工程师', desc: '通过 12 项质量门禁，归档项目并将避坑经验回流至技能库。' }
+    ];
+
+    // ---------- STATE ----------
+    let appState = loadState();
+    let activeModule = 'spec';
+    let projectFilter = 'all';
+    let specTab = 'brief';
+    let atlasCategory = '全部';
+    let atlasView = 'cover';
+    let selectedStyleId = appState.projects[0]?.styleId || 'linear-dark';
+    let creativityLevel = 60;
+    let toolStrategy = 'stitch';
+    let qaChecked = new Array(QA_ITEMS.length).fill(false);
+    let qaBoxes = [];
+    let qaImg = null;
+    let extDraftImage = null;
+    let extShowShot = true;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects)) {
+            return {
+              projects: parsed.projects,
+              activeProjectId: parsed.activeProjectId || parsed.projects[0]?.id,
+              externalStyles: Array.isArray(parsed.externalStyles) ? parsed.externalStyles : [],
+              skills: Array.isArray(parsed.skills) ? parsed.skills : DEFAULT_SKILLS
+            };
+          }
+        }
+      } catch (e) {}
+      return { projects: DEFAULT_PROJECTS, activeProjectId: DEFAULT_PROJECTS[0].id, externalStyles: [], skills: DEFAULT_SKILLS };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+      catch (e) { showToast('本地存储接近上限，建议导出备份', true); }
+      updateTopbar();
+    }
+
+    function getAllStyles() { return [...appState.externalStyles, ...BUILTIN_STYLES]; }
+    function getStyleById(id) { return getAllStyles().find(s => s.id === id) || BUILTIN_STYLES[0]; }
+    function getActiveProject() { return appState.projects.find(p => p.id === appState.activeProjectId) || appState.projects[0]; }
+
+    // ---------- TOPBAR & NAV ----------
+    function updateTopbar() {
+      const sel = document.getElementById('topbar-project-select');
+      sel.innerHTML = appState.projects.map(p => `<option value="${p.id}" ${p.id === appState.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+      const proj = getActiveProject();
+      if (proj) {
+        const st = getStyleById(proj.styleId);
+        document.getElementById('topbar-style-text').textContent = st.name;
+        const done = (proj.stages || []).filter(Boolean).length;
+        document.getElementById('topbar-progress-bar').style.width = `${Math.round((done / 6) * 100)}%`;
+        document.getElementById('topbar-progress-text').textContent = `${done}/6`;
+      }
+      document.getElementById('sb-style-count').textContent = getAllStyles().length;
+      document.getElementById('sb-ext-count').textContent = appState.externalStyles.length;
+      updateAiConfigBadge();
+    }
+
+    function selectActiveProject(id) {
+      appState.activeProjectId = id;
+      saveState();
+      const proj = getActiveProject();
+      if (proj && proj.styleId) selectedStyleId = proj.styleId;
+      renderAllActiveViews();
+    }
+
+    function switchModule(mod) {
+      activeModule = mod;
+      ['projects', 'spec', 'atlas', 'pipeline', 'qa', 'skills'].forEach(m => {
+        document.getElementById(`mod-${m}`).classList.toggle('hidden', m !== mod);
+        const btn = document.getElementById(`nav-${m}`);
+        if (m === mod) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] font-medium bg-white/[0.08] text-[#F4F3EF] transition-all';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] text-[#989690] hover:text-[#F4F3EF] hover:bg-white/[0.03] transition-all';
+        }
+      });
+      renderAllActiveViews();
+    }
+
+    function renderAllActiveViews() {
+      if (activeModule === 'projects') renderProjectsModule();
+      if (activeModule === 'spec') renderSpecModule();
+      if (activeModule === 'atlas') { renderAtlasSidebar(); renderAtlasStage(); renderAtlasDna(); }
+      if (activeModule === 'pipeline') renderPipelineModule();
+      if (activeModule === 'qa') renderQaModule();
+      if (activeModule === 'skills') renderSkillsModule();
+    }
+
+    // ---------- MODULE 01: PROJECTS ----------
+    function setProjectFilter(f) {
+      projectFilter = f;
+      ['all', 'backlog', 'active', 'shipped'].forEach(k => {
+        document.getElementById(`pfilt-${k}`).className = k === f ? 'seg-btn active' : 'seg-btn';
+      });
+      renderProjectsModule();
+    }
+
+    function renderProjectsModule() {
+      const backlog = appState.projects.filter(p => p.status === 'backlog').length;
+      const active = appState.projects.filter(p => p.status === 'active').length;
+      const shipped = appState.projects.filter(p => p.status === 'shipped').length;
+
+      document.getElementById('proj-kpi-grid').innerHTML = [
+        { label: '待开发 Backlog', val: backlog, accent: '#E5A93C' },
+        { label: '开发中 In Progress', val: active, accent: '#F4F3EF' },
+        { label: '已交付 Shipped', val: shipped, accent: '#34D399' },
+        { label: '入库风格资产', val: getAllStyles().length, accent: '#989690' }
+      ].map(k => `
+        <div class="space-y-1">
+          <div class="text-[12px] text-[#989690]">${k.label}</div>
+          <div class="mono text-[30px] font-semibold tracking-tight" style="color:${k.accent}">${k.val}</div>
+        </div>
+      `).join('');
+
+      const q = (document.getElementById('proj-search')?.value || '').toLowerCase();
+      const list = appState.projects.filter(p => {
+        const mf = projectFilter === 'all' || p.status === projectFilter;
+        const mq = !q || p.name.toLowerCase().includes(q) || (p.tasks || '').toLowerCase().includes(q) || p.form.toLowerCase().includes(q);
+        return mf && mq;
+      });
+
+      const box = document.getElementById('proj-list-container');
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-full py-12 text-center text-[#989690]">暂无匹配项目。</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(p => {
+        const st = getStyleById(p.styleId);
+        const done = (p.stages || []).filter(Boolean).length;
+        const dotColor = p.status === 'shipped' ? '#34D399' : p.status === 'active' ? '#E5A93C' : '#989690';
+        const statusLabel = p.status === 'shipped' ? '已交付' : p.status === 'active' ? '开发中' : '待开发';
+
+        return `
+          <div class="atelier-panel p-5 flex flex-col justify-between gap-5 hover:border-white/[0.16] transition-all ${p.id === appState.activeProjectId ? 'ring-1 ring-[#E5A93C]/50' : ''}">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[11.5px]">
+                  <span class="w-2 h-2 rounded-full" style="background:${dotColor}"></span>
+                  <span class="text-[#989690]">${statusLabel}</span>
+                  <span class="text-white/15">·</span>
+                  <span class="mono text-[11px] text-[#989690]">${p.form}</span>
+                </div>
+                <div class="flex gap-2 text-[11.5px] text-[#5F5E5A]">
+                  <button onclick="openProjectDrawer('${p.id}')" class="hover:text-[#F4F3EF]">编辑</button>
+                  <button onclick="deleteProject('${p.id}')" class="hover:text-[#F87171]">删除</button>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="text-[16px] font-semibold text-[#F4F3EF] tracking-tight">${escapeHtml(p.name)}</h3>
+                <p class="text-[12.5px] text-[#989690] mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(p.tasks || '暂无需求描述')}</p>
+              </div>
+            </div>
+
+            <div class="space-y-3.5 pt-3 border-t border-white/[0.06]">
+              <div class="flex items-center justify-between text-[11.5px]">
+                <div class="flex items-center gap-2 text-[#989690] min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.tokens.primary}"></span>
+                  <span class="truncate">${escapeHtml(st.name)}</span>
+                </div>
+                <span class="mono text-[11px] text-[#34D399]">${done}/6</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="launchProjectToSpec('${p.id}')" class="btn-ivory flex-1 h-[32px] text-[12px]">进入 Spec 推荐</button>
+                <button onclick="cloneProject('${p.id}')" class="btn-ghost h-[32px] px-3 text-[11.5px] text-[#989690]">复用</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function launchProjectToSpec(id) {
+      const p = appState.projects.find(x => x.id === id);
+      if (p && p.status === 'backlog') p.status = 'active';
+      appState.activeProjectId = id;
+      saveState();
+      switchModule('spec');
+    }
+
+    function openProjectDrawer(id) {
+      const styleSel = document.getElementById('pd-style');
+      styleSel.innerHTML = getAllStyles().map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.form})</option>`).join('');
+      const p = id ? appState.projects.find(x => x.id === id) : null;
+      document.getElementById('proj-drawer-title').textContent = p ? '编辑项目' : '新建待开发项目';
+      document.getElementById('pd-id').value = p ? p.id : '';
+      document.getElementById('pd-name').value = p ? p.name : '';
+      document.getElementById('pd-status').value = p ? p.status : 'backlog';
+      document.getElementById('pd-form').value = p ? p.form : 'SaaS';
+      document.getElementById('pd-style').value = p ? p.styleId : selectedStyleId;
+      document.getElementById('pd-tasks').value = p ? p.tasks : '';
+      document.getElementById('pd-url').value = p ? (p.url || '') : '';
+      document.getElementById('proj-drawer-bg').classList.remove('hidden');
+      document.getElementById('proj-drawer').classList.remove('hidden');
+    }
+
+    function closeProjectDrawer() {
+      document.getElementById('proj-drawer-bg').classList.add('hidden');
+      document.getElementById('proj-drawer').classList.add('hidden');
+    }
+
+    function saveProjectFromDrawer() {
+      const id = document.getElementById('pd-id').value;
+      const name = document.getElementById('pd-name').value.trim();
+      if (!name) return showToast('请输入项目名称', true);
+      const data = {
+        name,
+        status: document.getElementById('pd-status').value,
+        form: document.getElementById('pd-form').value,
+        styleId: document.getElementById('pd-style').value,
+        tasks: document.getElementById('pd-tasks').value.trim(),
+        url: document.getElementById('pd-url').value.trim(),
+        updatedAt: new Date().toISOString().slice(0, 10)
+      };
+      if (id) {
+        const idx = appState.projects.findIndex(x => x.id === id);
+        if (idx >= 0) appState.projects[idx] = { ...appState.projects[idx], ...data };
+      } else {
+        const newProj = {
+          id: 'p-' + Date.now(), ...data, tone: 'auto', density: 'auto',
+          pages: '主工作台, 详情抽屉, 设置页', constraints: '遵循 DESIGN.md 与组件一致性',
+          acceptance: '核心流程闭环、零控制台报错', states: ['加载骨架屏', '空状态引导', '连通性报错态'],
+          stages: data.status === 'shipped' ? [true,true,true,true,true,true] : [false,false,false,false,false,false]
+        };
+        appState.projects.unshift(newProj);
+        appState.activeProjectId = newProj.id;
+      }
+      saveState();
+      closeProjectDrawer();
+      renderAllActiveViews();
+      showToast('项目已保存');
+    }
+
+    function deleteProject(id) {
+      if (appState.projects.length <= 1) return showToast('至少保留一个项目', true);
+      appState.projects = appState.projects.filter(p => p.id !== id);
+      if (appState.activeProjectId === id) appState.activeProjectId = appState.projects[0].id;
+      saveState();
+      renderProjectsModule();
+      showToast('项目已删除');
+    }
+
+    function cloneProject(id) {
+      const orig = appState.projects.find(x => x.id === id);
+      if (!orig) return;
+      const copy = { ...JSON.parse(JSON.stringify(orig)), id: 'p-' + Date.now(), name: orig.name + ' (复用版)', status: 'backlog', stages: [true,false,false,false,false,false] };
+      appState.projects.unshift(copy);
+      appState.activeProjectId = copy.id;
+      saveState();
+      renderProjectsModule();
+      showToast('已克隆为新待开发项目');
+    }
+
+    function exportProjectsRecordMd() {
+      const md = `# UI Atlas 项目履历\n\n` + appState.projects.map(p => `- **[${p.status.toUpperCase()}] ${p.name}** (${p.form}) · 风格: ${getStyleById(p.styleId).name}\n  - 需求: ${p.tasks}\n  - 地址/版本: ${p.url || '开发中'}`).join('\n\n');
+      copyText(md, '已复制全部项目履历 Markdown');
+    }
+
+    // ---------- MODULE 02: SPEC & EDITORIAL RECOMMENDATION ----------
+    function setSpecTab(t) {
+      specTab = t;
+      ['brief', 'details', 'md'].forEach(k => {
+        document.getElementById(`spec-pane-${k}`).classList.toggle('hidden', k !== t);
+        document.getElementById(`stab-${k}`).className = k === t ? 'seg-btn active' : 'seg-btn';
+      });
+      if (t === 'md') compileSpecMd();
+    }
+
+    function renderSpecModule() {
+      const p = getActiveProject();
+      if (!p) return;
+      document.getElementById('spec-name').value = p.name || '';
+      document.getElementById('spec-tone').value = p.tone || 'auto';
+      document.getElementById('spec-density').value = p.density || 'auto';
+      document.getElementById('spec-tasks').value = p.tasks || '';
+      document.getElementById('spec-pages').value = p.pages || '';
+      document.getElementById('spec-constraints').value = p.constraints || '';
+      document.getElementById('spec-acceptance').value = p.acceptance || '';
+
+      document.getElementById('spec-form-pills').innerHTML = FORM_OPTIONS.map(opt => {
+        const on = p.form === opt.id;
+        return `<button type="button" onclick="setSpecForm('${opt.id}')" class="px-3 py-1.5 rounded-full text-[12px] font-medium border transition-all ${on ? 'bg-[#F4F3EF] text-[#0A0A0C] border-[#F4F3EF]' : 'bg-white/[0.03] text-[#989690] border-white/[0.08] hover:text-[#F4F3EF] hover:border-white/[0.18]'}">${opt.label}</button>`;
+      }).join('');
+
+      const states = p.states || [];
+      document.getElementById('spec-states-box').innerHTML = ALL_STATES.map(st => {
+        const on = states.includes(st);
+        return `<button type="button" onclick="toggleSpecState('${st}')" class="px-2.5 py-1 rounded-full text-[11.5px] border transition-colors ${on ? 'bg-[#E5A93C]/15 border-[#E5A93C]/45 text-[#E5A93C]' : 'bg-white/[0.02] border-white/[0.08] text-[#989690]'}">${on ? '✓ ' : '+ '}${st}</button>`;
+      }).join('');
+
+      compileSpecMd();
+      runLocalRecommendation();
+    }
+
+    function setSpecForm(formId) {
+      const p = getActiveProject();
+      if (!p) return;
+      p.form = formId;
+      saveState();
+      renderSpecModule();
+    }
+
+    function fillSpecPreset(type) {
+      const presets = {
+        ai: { name: 'AetherRoute AI 路由网关', form: 'SaaS', tone: 'dark', density: 'high', tasks: 'AI 多模态智能模型路由控制台，支持免费优先、多 API Key 轮询、429 熔断切换与实时调用日志监控。', pages: '路由推演台, 网关策略, 模型密钥箱, 实时监控', constraints: '暗色高密度工程感，等宽数字对齐', acceptance: '100% 状态闭环与零报错' },
+        ext: { name: 'WebClipper AI 网页剪藏插件', form: 'Extension', tone: 'dark', density: 'medium', tasks: '浏览器侧边栏与 Popup 效率插件，一键提取网页结构、AI 摘要并同步到个人知识库，键盘快捷操作优先。', pages: '侧边栏摘要, 快捷命令搜索, 历史剪藏', constraints: '严格适配 360px 宽度，无横向溢出', acceptance: '毫秒级打开，一键导出 Markdown' },
+        fin: { name: 'QuantPulse 加密套利监控终端', form: 'Terminal', tone: 'dark', density: 'high', tasks: '实时追踪多交易所价差、资金费率与 WebSocket 订单簿深度，高亮套利机会并触发告警。', pages: '多屏行情终端, 价差监控表, 告警日志', constraints: '极高信息密度，红绿涨跌高对比，等宽数字', acceptance: '支持高频数据刷新不卡顿' },
+        brand: { name: 'Aura Studio 独立 AI 硬件官网', form: 'Web', tone: 'light', density: 'low', tasks: '面向全球用户的独立品牌发布官网，突出产品工业设计质感、核心卖点便当盒展示与预约转化。', pages: '首屏 Hero, Bento 特性网格, 规格参数, 预约页', constraints: '大面积呼吸留白、高级字体排版', acceptance: '首屏 3 秒传达核心价值，双端精致' }
+      };
+      Object.assign(getActiveProject(), presets[type]);
+      saveState();
+      renderSpecModule();
+    }
+
+    function toggleSpecState(st) {
+      const p = getActiveProject();
+      p.states = p.states || [];
+      p.states = p.states.includes(st) ? p.states.filter(x => x !== st) : [...p.states, st];
+      saveState();
+      renderSpecModule();
+    }
+
+    function saveActiveSpecFromUI() {
+      const p = getActiveProject();
+      if (!p) return;
+      p.name = document.getElementById('spec-name').value;
+      p.tone = document.getElementById('spec-tone').value;
+      p.density = document.getElementById('spec-density').value;
+      p.tasks = document.getElementById('spec-tasks').value;
+      p.pages = document.getElementById('spec-pages').value;
+      p.constraints = document.getElementById('spec-constraints').value;
+      p.acceptance = document.getElementById('spec-acceptance').value;
+      saveState();
+      compileSpecMd();
+      runLocalRecommendation();
+    }
+
+    function getCompiledSpecText() {
+      const p = getActiveProject();
+      if (!p) return '';
+      const st = getStyleById(p.styleId);
+      return `# SPEC · ${p.name}\n- **开发形态**: ${p.form} | **绑定风格**: ${st.name}\n- **视觉基调**: ${p.tone || 'auto'} | **信息密度**: ${p.density || 'auto'}\n\n## 1. 核心目标与业务场景\n${p.tasks || '待补充'}\n\n## 2. 页面与视图清单\n${p.pages || '待补充'}\n\n## 3. 必备界面状态\n${(p.states || []).map(s => `- [x] ${s}`).join('\n') || '- 待补充'}\n\n## 4. 技术约束与非目标\n${p.constraints || '严格遵守 DESIGN.md Token'}\n\n## 5. 验收标准\n${p.acceptance || '核心路径 100% 闭环，零报错'}`;
+    }
+
+    function compileSpecMd() {
+      document.getElementById('spec-compiled-output').textContent = getCompiledSpecText();
+    }
+
+    // ---- 4-DIM WEIGHTED PRECISION ALGORITHM ----
+    const SEMANTIC_CLUSTERS = [
+      { keys: ['ai', '模型', '路由', 'agent', 'prompt', 'llm', '多模态', '网关', 'api', '开发', '代码', '部署', '控制台', 'saas', '密钥'], tags: ['ai', '开发', 'api', 'saas', '网关', '路由', '控制台', '效率'] },
+      { keys: ['金融', '交易', '量化', '套利', '行情', 'crypto', 'web3', '钱包', '资产', '支付', '账单', '监控', '日志', '实时'], tags: ['金融', '量化', '交易', '监控', '套利', 'crypto', 'web3', '钱包', '支付', '高密度', '实时'] },
+      { keys: ['插件', 'extension', 'chrome', '侧边栏', 'popup', '剪藏', '标签', '快捷', '命令', '键盘'], tags: ['插件', 'extension', '侧边栏', '命令', '快捷', '效率', '剪藏', '钱包'] },
+      { keys: ['官网', '品牌', '发布', '营销', '着陆页', '硬件', '展示', '作品集', '设计', '工作室', '杂志', '预约'], tags: ['官网', '品牌', '硬件', '便当盒', '杂志', '设计', '作品集', '留白', '高级'] },
+      { keys: ['健康', '睡眠', '失眠', '医疗', '疗愈', '生活', '打卡', '消费', '移动', '手机', 'app', 'ios'], tags: ['app', '移动', '健康', '睡眠', '疗愈', '柔和', 'c端'] },
+      { keys: ['文档', '笔记', '知识', '写作', '协作', '教育', '内容', '博客'], tags: ['文档', '知识库', '笔记', '协作', '教育', '明亮'] },
+      { keys: ['创意', '社区', '创作者', '潮流', '趣味', '独立', '电商', '个性', '粗野', '毛玻璃', '语音', '未来'], tags: ['创意', '新粗野', '高对比', '独立开发', '毛玻璃', '未来感', '语音'] }
+    ];
+
+    function inferProjectSignals(proj) {
+      const text = `${proj.name} ${proj.tasks} ${proj.pages} ${proj.constraints}`.toLowerCase();
+      let density = proj.density && proj.density !== 'auto' ? proj.density : 'medium';
+      if (proj.density === 'auto' || !proj.density) {
+        if (/表格|日志|监控|行情|终端|指标|路由|多维|高密度|实时|套利/.test(text) || proj.form === 'Terminal') density = 'high';
+        else if (/官网|品牌|首屏|留白|发布|作品集|睡眠|疗愈|健康/.test(text)) density = 'low';
+      }
+      let tone = proj.tone && proj.tone !== 'auto' ? proj.tone : 'auto';
+      if (tone === 'auto') {
+        if (/暗黑|深色|终端|开发|网关|api|crypto|量化|监控|插件/.test(text) || proj.form === 'Terminal') tone = 'dark';
+        else if (/杂志|编辑|工作室|瑞士|作品集/.test(text)) tone = 'editorial';
+        else if (/毛玻璃|空间|粗野|创意|潮流|语音/.test(text)) tone = 'tactile';
+        else if (/明亮|清爽|文档|笔记|健康|睡眠|支付|官网|品牌/.test(text)) tone = 'light';
+        else tone = 'dark';
+      }
+      return { text, density, tone };
+    }
+
+    function scoreStyleForProject(style, proj, signals) {
+      let sForm = 10, formReason = '跨形态可借鉴视觉语言';
+      if (style.form === proj.form) { sForm = 35; formReason = `完全契合「${proj.form}」形态`; }
+      else if ((proj.form === 'SaaS' && style.form === 'Terminal') || (proj.form === 'Terminal' && style.form === 'SaaS')) { sForm = 26; formReason = '同属高效率控制台形态'; }
+      else if ((proj.form === 'Web' && style.form === 'SaaS') || (proj.form === 'Mobile' && style.form === 'Extension')) { sForm = 20; formReason = '布局比例相近'; }
+
+      const styleTags = (style.tags || []).map(t => t.toLowerCase());
+      const matchedKeywords = styleTags.filter(t => t.length >= 2 && signals.text.includes(t));
+      let clusterHits = 0;
+      SEMANTIC_CLUSTERS.forEach(c => {
+        if (c.keys.some(k => signals.text.includes(k)) && c.tags.some(t => styleTags.includes(t))) clusterHits++;
+      });
+
+      const sDomain = Math.min(30, Math.min(18, matchedKeywords.length * 6) + Math.min(12, clusterHits * 6) + (style.source === '外部导入' ? 3 : 0));
+      const sDensity = style.density === signals.density ? 20 : (style.density === 'medium' || signals.density === 'medium' ? 14 : 6);
+      const sTone = style.tone === signals.tone ? 15 : ((signals.tone === 'editorial' && style.tone === 'light') || (signals.tone === 'tactile' && style.tone === 'dark') ? 11 : 6);
+
+      const total = Math.min(99, sForm + sDomain + sDensity + sTone);
+      const reasons = [formReason];
+      if (matchedKeywords.length) reasons.push(`命中场景词：${matchedKeywords.slice(0, 3).join(' / ')}`);
+      else if (clusterHits > 0) reasons.push('符合目标行业语义聚类');
+      if (style.density === signals.density) reasons.push(`信息密度 (${signals.density}) 高度契合`);
+      if (style.tone === signals.tone) reasons.push(`视觉调性 (${signals.tone}) 匹配`);
+
+      return {
+        style,
+        total,
+        breakdown: { form: sForm, domain: sDomain, density: sDensity, tone: sTone },
+        reasons
+      };
+    }
+
+    function runLocalRecommendation() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      document.getElementById('ai-rec-status').classList.add('hidden');
+      document.getElementById('rec-engine-subtitle').textContent = `四维加权算法 · 已纳入全部 ${getAllStyles().length} 套内置与外部风格`;
+      const signals = inferProjectSignals(proj);
+      const scored = getAllStyles().map(st => scoreStyleForProject(st, proj, signals)).sort((a, b) => b.total - a.total);
+      renderRecommendationCards(scored.slice(0, 3), false);
+    }
+
+    function renderRecommendationCards(top3, isAi) {
+      const box = document.getElementById('spec-match-results');
+      if (!box || !top3.length) return;
+      const proj = getActiveProject();
+
+      const hero = top3[0];
+      const others = top3.slice(1);
+      const hSt = hero.style;
+      const hBound = proj && proj.styleId === hSt.id;
+
+      const renderCard = (item, isHero) => {
+        const st = item.style;
+        const bound = proj && proj.styleId === st.id;
+        const reasonText = item.aiReason || (item.reasons || []).join(' · ') || st.desc;
+        const bd = item.breakdown || { form: 30, domain: 24, density: 18, tone: 14 };
+
+        if (isHero) {
+          return `
+            <div class="atelier-panel p-6 relative overflow-hidden border-[#E5A93C]/35">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="space-y-2 max-w-[460px]">
+                  <div class="flex items-center gap-2">
+                    <span class="mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#E5A93C] text-[#0A0A0C] font-semibold">TOP 1 ${isAi ? '· AI 推荐' : '· 最佳匹配'}</span>
+                    <span class="mono text-[11px] text-[#989690]">${st.form} · ${st.source}</span>
+                    ${bound ? '<span class="mono text-[10.5px] text-[#34D399]">● 当前已绑定</span>' : ''}
+                  </div>
+                  <h3 class="text-[22px] font-semibold text-[#F4F3EF] tracking-tight">${escapeHtml(st.name)}</h3>
+                  <p class="text-[13px] text-[#D4D2CC] leading-relaxed">${escapeHtml(reasonText)}</p>
+                </div>
+                <div class="text-right">
+                  <div class="mono text-[34px] font-bold leading-none text-[#E5A93C]">${item.total}<span class="text-[14px] text-[#989690] font-normal">%</span></div>
+                  <div class="text-[11px] text-[#989690] mt-1">综合契合度</div>
+                </div>
+              </div>
+
+              <div class="mt-5 grid grid-cols-4 gap-3 pt-4 border-t border-white/[0.06]">
+                ${[['形态 35%', bd.form, 35], ['领域 30%', bd.domain, 30], ['密度 20%', bd.density, 20], ['调性 15%', bd.tone, 15]].map(([lbl, v, max]) => `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[10.5px]"><span class="text-[#989690]">${lbl}</span><span class="mono text-[#F4F3EF]">${v}</span></div>
+                    <div class="h-1 rounded-full bg-white/[0.06] overflow-hidden"><div class="h-full bg-[#E5A93C]" style="width:${Math.round((v / max) * 100)}%"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5">
+                  ${[st.tokens.bg, st.tokens.surface, st.tokens.primary, st.tokens.accent, st.tokens.text].map(c => `<span class="w-5 h-5 rounded-full border border-white/15" style="background:${c}" title="${c}"></span>`).join('')}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="previewRecommendedStyle('${st.id}')" class="btn-ghost h-[34px] px-3.5 text-[12px]">预览与拆解 DNA</button>
+                  <button onclick="bindStyleToActiveProject('${st.id}')" class="btn-ivory h-[34px] px-4 text-[12px]">${bound ? '✓ 已绑定' : '采用此风格'}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="atelier-panel p-5 flex flex-col justify-between gap-4 hover:border-white/[0.16] transition-all">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="mono text-[10.5px] text-[#989690]">${st.form} · ${st.source}</span>
+                <span class="mono text-[15px] font-semibold text-[#F4F3EF]">${item.total}%</span>
+              </div>
+              <h4 class="text-[15.5px] font-semibold text-[#F4F3EF]">${escapeHtml(st.name)}</h4>
+              <p class="text-[12px] text-[#989690] line-clamp-2 leading-relaxed">${escapeHtml(reasonText)}</p>
+            </div>
+            <div class="space-y-3 pt-3 border-t border-white/[0.06]">
+              <div class="flex gap-1.5">
+                ${[st.tokens.bg, st.tokens.surface, st.tokens.primary, st.tokens.accent].map(c => `<span class="w-4 h-4 rounded-full border border-white/15" style="background:${c}"></span>`).join('')}
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="previewRecommendedStyle('${st.id}')" class="btn-ghost flex-1 h-[30px] text-[11.5px]">预览</button>
+                <button onclick="bindStyleToActiveProject('${st.id}')" class="btn-ghost flex-1 h-[30px] text-[11.5px] ${bound ? 'text-[#34D399] border-[#34D399]/40' : 'text-[#F4F3EF]'}">${bound ? '✓ 已绑定' : '绑定'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      box.innerHTML = renderCard(hero, true) + (others.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${others.map(x => renderCard(x, false)).join('')}</div>` : '');
+    }
+
+    function bindStyleToActiveProject(styleId) {
+      const p = getActiveProject();
+      if (!p) return;
+      p.styleId = styleId;
+      selectedStyleId = styleId;
+      saveState();
+      renderAllActiveViews();
+      showToast(`已将「${getStyleById(styleId).name}」绑定至当前项目`);
+    }
+
+    function previewRecommendedStyle(styleId) {
+      selectedStyleId = styleId;
+      switchModule('atlas');
+    }
+
+    // ---- CONFIGURABLE MULTI-PROVIDER AI ENGINE ----
+    function getAiStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
+        if (Array.isArray(raw.profiles)) {
+          return { profiles: raw.profiles, activeId: raw.activeId || raw.profiles[0]?.id || null };
+        }
+        // Backward compatibility with v4.0 single config
+        if (raw && raw.url && raw.model) {
+          const migrated = { id: 'ai-migrated', name: raw.model, mode: 'openai', url: raw.url, key: raw.key || '', model: raw.model };
+          return { profiles: [migrated], activeId: migrated.id };
+        }
+      } catch (e) {}
+      return { profiles: [], activeId: null };
+    }
+
+    function saveAiStore(store) {
+      localStorage.setItem(AI_CFG_KEY, JSON.stringify(store));
+      updateAiConfigBadge();
+    }
+
+    function getAiConfig() {
+      const store = getAiStore();
+      return store.profiles.find(p => p.id === store.activeId) || store.profiles[0] || {};
+    }
+
+    function resolveAiEndpoint(cfg) {
+      const base = (cfg.url || '').trim().replace(/\/+$/, '');
+      if (!base) return '';
+      if (cfg.mode === 'full' || base.endsWith('/chat/completions')) return base;
+      return `${base}/chat/completions`;
+    }
+
+    function updateAiConfigBadge() {
+      const cfg = getAiConfig();
+      const dot = document.getElementById('topbar-ai-dot');
+      const lbl = document.getElementById('topbar-ai-label');
+      if (cfg.url && cfg.model) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#34D399]';
+        lbl.textContent = `${cfg.name || cfg.model}`.slice(0, 16);
+        lbl.className = 'text-[#F4F3EF]';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#5F5E5A]';
+        lbl.textContent = '配置 AI';
+        lbl.className = 'text-[#989690]';
+      }
+    }
+
+    function openAiConfigModal() {
+      renderAiProfilesList();
+      const active = getAiConfig();
+      if (active.id) editAiProfile(active.id);
+      else startNewAiProfile();
+      document.getElementById('ai-test-result').classList.add('hidden');
+      document.getElementById('modal-ai-config').classList.remove('hidden');
+    }
+
+    function closeAiConfigModal() { document.getElementById('modal-ai-config').classList.add('hidden'); }
+
+    function renderAiProfilesList() {
+      const store = getAiStore();
+      document.getElementById('ai-profile-count').textContent = store.profiles.length;
+      const box = document.getElementById('ai-profiles-list');
+      if (!store.profiles.length) {
+        box.innerHTML = `<div class="p-4 rounded-[10px] border border-dashed border-white/[0.1] text-[12px] text-[#989690] text-center">暂无已保存服务商，请在右侧添加任意服务商与模型。</div>`;
+        return;
+      }
+      box.innerHTML = store.profiles.map(p => {
+        const isActive = p.id === store.activeId;
+        return `
+          <div onclick="editAiProfile('${p.id}')" class="p-3 rounded-[10px] border cursor-pointer transition-all ${isActive ? 'bg-white/[0.07] border-[#E5A93C]/50' : 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.15]'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-[#34D399]' : 'bg-[#5F5E5A]'}"></span>
+                <span class="text-[12.5px] font-medium text-[#F4F3EF] truncate">${escapeHtml(p.name || p.model)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!isActive ? `<button type="button" onclick="event.stopPropagation(); activateAiProfile('${p.id}')" class="text-[10.5px] px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white/[0.15] text-[#F4F3EF]">启用</button>` : '<span class="mono text-[10px] text-[#34D399]">使用中</span>'}
+                <button type="button" onclick="event.stopPropagation(); deleteAiProfile('${p.id}')" class="text-[11px] text-[#5F5E5A] hover:text-[#F87171] px-1" title="删除">✕</button>
+              </div>
+            </div>
+            <div class="mono text-[10.5px] text-[#989690] truncate mt-1.5">${escapeHtml(p.model)}</div>
+            <div class="mono text-[10px] text-[#5F5E5A] truncate mt-0.5">${escapeHtml(p.url)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startNewAiProfile() {
+      document.getElementById('ai-form-title').textContent = '新增自定义服务商';
+      document.getElementById('ai-cfg-id').value = '';
+      document.getElementById('ai-cfg-name').value = '';
+      document.getElementById('ai-cfg-mode').value = 'openai';
+      document.getElementById('ai-cfg-url').value = '';
+      document.getElementById('ai-cfg-key').value = '';
+      document.getElementById('ai-cfg-model').value = '';
+      document.getElementById('ai-test-result').classList.add('hidden');
+    }
+
+    function editAiProfile(id) {
+      const store = getAiStore();
+      const p = store.profiles.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('ai-form-title').textContent = `编辑服务商：${p.name || p.model}`;
+      document.getElementById('ai-cfg-id').value = p.id;
+      document.getElementById('ai-cfg-name').value = p.name || '';
+      document.getElementById('ai-cfg-mode').value = p.mode || 'openai';
+      document.getElementById('ai-cfg-url').value = p.url || '';
+      document.getElementById('ai-cfg-key').value = p.key || '';
+      document.getElementById('ai-cfg-model').value = p.model || '';
+      document.getElementById('ai-test-result').classList.add('hidden');
+    }
+
+    function activateAiProfile(id) {
+      const store = getAiStore();
+      store.activeId = id;
+      saveAiStore(store);
+      renderAiProfilesList();
+      editAiProfile(id);
+      showToast('已切换当前 AI 推荐引擎');
+    }
+
+    function deleteAiProfile(id) {
+      const store = getAiStore();
+      store.profiles = store.profiles.filter(x => x.id !== id);
+      if (store.activeId === id) store.activeId = store.profiles[0]?.id || null;
+      saveAiStore(store);
+      renderAiProfilesList();
+      if (store.activeId) editAiProfile(store.activeId);
+      else startNewAiProfile();
+      showToast('已删除该服务商配置');
+    }
+
+    function applyAiPreset(type) {
+      const map = {
+        custom: { name: '自定义中转 / 服务商', mode: 'openai', url: 'https://', model: '' },
+        openai: { name: 'OpenAI', mode: 'openai', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+        deepseek: { name: 'DeepSeek', mode: 'openai', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+        openrouter: { name: 'OpenRouter', mode: 'openai', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.0-flash-001' },
+        siliconflow: { name: '硅基流动 SiliconFlow', mode: 'openai', url: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
+        gemini: { name: 'Google Gemini', mode: 'openai', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+        groq: { name: 'Groq Cloud', mode: 'openai', url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+        ollama: { name: '本地 Ollama', mode: 'openai', url: 'http://localhost:11434/v1', model: 'qwen2.5:7b' }
+      };
+      const item = map[type];
+      document.getElementById('ai-cfg-name').value = item.name;
+      document.getElementById('ai-cfg-mode').value = item.mode;
+      document.getElementById('ai-cfg-url').value = item.url;
+      document.getElementById('ai-cfg-model').value = item.model;
+    }
+
+    function saveAiProfile() {
+      const name = document.getElementById('ai-cfg-name').value.trim();
+      const mode = document.getElementById('ai-cfg-mode').value;
+      const url = document.getElementById('ai-cfg-url').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('ai-cfg-key').value.trim();
+      const model = document.getElementById('ai-cfg-model').value.trim();
+      if (!url || !model) return showToast('请填写 API 地址与模型 ID', true);
+
+      const store = getAiStore();
+      const existingId = document.getElementById('ai-cfg-id').value;
+      const profile = { id: existingId || ('ai-' + Date.now()), name: name || model, mode, url, key, model };
+      const idx = store.profiles.findIndex(x => x.id === profile.id);
+      if (idx >= 0) store.profiles[idx] = profile;
+      else store.profiles.unshift(profile);
+      store.activeId = profile.id;
+      saveAiStore(store);
+      renderAiProfilesList();
+      editAiProfile(profile.id);
+      showToast(`已保存并启用「${profile.name} (${profile.model})」`);
+    }
+
+    async function testAiConnection() {
+      const cfg = {
+        mode: document.getElementById('ai-cfg-mode').value,
+        url: document.getElementById('ai-cfg-url').value.trim(),
+        key: document.getElementById('ai-cfg-key').value.trim(),
+        model: document.getElementById('ai-cfg-model').value.trim()
+      };
+      const endpoint = resolveAiEndpoint(cfg);
+      const box = document.getElementById('ai-test-result');
+      if (!endpoint || !cfg.model) {
+        box.classList.remove('hidden');
+        box.textContent = '请先填写 API 地址与模型 ID';
+        box.style.color = '#F87171';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.textContent = `⏳ 正在探测 ${endpoint} ...`;
+      box.style.color = '#E5A93C';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
+          body: JSON.stringify({ model: cfg.model, messages: [{ role: 'user', content: 'OK' }], max_tokens: 5 })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        box.textContent = `✓ 连接成功！${cfg.model} 响应正常`;
+        box.style.color = '#34D399';
+      } catch (err) {
+        box.textContent = `✕ 连接失败: ${err.message} (如为浏览器跨域限制，请确认接口支持 CORS)`;
+        box.style.color = '#F87171';
+      }
+    }
+
+    async function runAiRecommendation() {
+      const cfg = getAiConfig();
+      const endpoint = resolveAiEndpoint(cfg);
+      if (!endpoint || !cfg.model) {
+        openAiConfigModal();
+        return showToast('请先添加并启用一个 AI 服务商配置');
+      }
+      const proj = getActiveProject();
+      const statusBox = document.getElementById('ai-rec-status');
+      const statusTxt = document.getElementById('ai-rec-status-text');
+      statusBox.classList.remove('hidden');
+      statusTxt.textContent = `✦ 正在调用 ${cfg.name || cfg.model} (${cfg.model}) 进行深度语义推荐...`;
+
+      const catalog = getAllStyles().map(s => ({ id: s.id, name: s.name, form: s.form, tone: s.tone, density: s.density, desc: s.desc, tags: s.tags }));
+      const sysPrompt = `你是资深产品与UI架构师。从候选风格库选出最匹配的 Top 3。严格只输出纯 JSON 数组: [{"id":"风格id","score":96,"reason":"40字以内精准匹配理由"}]`;
+      const userPrompt = `项目:${proj.name}\n形态:${proj.form}\n调性:${proj.tone}\n密度:${proj.density}\n需求:${proj.tasks}\n\n候选风格:${JSON.stringify(catalog)}`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(cfg.key ? { Authorization: `Bearer ${cfg.key}` } : {}) },
+          body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: userPrompt }], temperature: 0.3 })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const match = (json.choices?.[0]?.message?.content || '').match(/\[[\s\S]*\]/);
+        if (!match) throw new Error('返回格式非 JSON');
+        const arr = JSON.parse(match[0]);
+        const signals = inferProjectSignals(proj);
+        const mapped = arr.slice(0, 3).map(item => {
+          const st = getStyleById(item.id);
+          const localScore = scoreStyleForProject(st, proj, signals);
+          return { style: st, total: Math.min(99, Number(item.score) || localScore.total), breakdown: localScore.breakdown, reasons: [], aiReason: item.reason };
+        });
+        document.getElementById('rec-engine-subtitle').textContent = `AI 深度语义推荐 (${cfg.name || cfg.model}) + 四维评分校验`;
+        statusTxt.textContent = `✓ AI (${cfg.model}) 推荐完成`;
+        renderRecommendationCards(mapped, true);
+      } catch (err) {
+        statusTxt.textContent = `⚠ AI 调用失败 (${err.message})，已平滑降级为本地精准算法`;
+        const signals = inferProjectSignals(proj);
+        const scored = getAllStyles().map(st => scoreStyleForProject(st, proj, signals)).sort((a, b) => b.total - a.total);
+        renderRecommendationCards(scored.slice(0, 3), false);
+      }
+    }
+
+    function copyAgentPlanningPrompt() {
+      const p = getActiveProject();
+      const st = getStyleById(p.styleId);
+      const prompt = `你现在承担 Agentic Engineering 的【UX 架构师 + 技术规划师】角色。\n\n${getCompiledSpecText()}\n\n## 绑定 UI 风格保底铁律 (${st.name})\n${st.guardrails.map(g => '- ' + g).join('\n')}\n\n请先输出：\n1. 页面信息架构与组件拆分\n2. 状态机与边界异常设计\n3. 分步实施计划\n确认后再写代码。`;
+      copyText(prompt, '已复制 Agent 规划 Prompt');
+    }
+
+    // ---------- MODULE 03: UI ATLAS & SHADOW DOM ----------
+    function renderAtlasSidebar() {
+      const all = getAllStyles();
+      const cats = ['全部', '外部导入', 'SaaS 标杆', '插件专场', '品牌官网', '高频终端', '移动 App', '先锋创意'];
+      document.getElementById('atlas-cat-pills').innerHTML = cats.map(c => `
+        <button onclick="atlasCategory='${c}'; renderAtlasSidebar()" class="px-2.5 py-1 rounded-full whitespace-nowrap transition-colors ${atlasCategory === c ? 'bg-[#F4F3EF] text-[#0A0A0C] font-medium' : 'bg-white/[0.04] text-[#989690] hover:text-[#F4F3EF]'}">${c}</button>
+      `).join('');
+
+      const q = (document.getElementById('atlas-search')?.value || '').toLowerCase();
+      const list = all.filter(s => {
+        const mc = atlasCategory === '全部' || s.category === atlasCategory || (atlasCategory === '外部导入' && s.source === '外部导入');
+        const mq = !q || s.name.toLowerCase().includes(q) || s.form.toLowerCase().includes(q) || (s.tags || []).join(' ').toLowerCase().includes(q);
+        return mc && mq;
+      });
+
+      document.getElementById('atlas-style-list').innerHTML = list.map(s => {
+        const active = s.id === selectedStyleId;
+        return `
+          <div onclick="selectAtlasStyle('${s.id}')" class="p-3 rounded-[10px] cursor-pointer transition-all border ${active ? 'bg-white/[0.07] border-white/[0.16]' : 'bg-transparent border-transparent hover:bg-white/[0.03]'}">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-medium text-[12.5px] ${active ? 'text-[#F4F3EF]' : 'text-[#D4D2CC]'} truncate">${escapeHtml(s.name)}</span>
+              ${s.source === '外部导入' ? '<span class="mono text-[9.5px] px-1.5 py-0.5 rounded bg-[#E5A93C]/20 text-[#E5A93C] shrink-0">EXT</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <div class="flex gap-1">
+                ${[s.tokens.bg, s.tokens.surface, s.tokens.primary, s.tokens.accent].map(c => `<span class="w-3 h-3 rounded-full border border-white/15" style="background:${c}"></span>`).join('')}
+              </div>
+              <span class="mono text-[10px] text-[#5F5E5A]">${s.form}</span>
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="p-6 text-center text-[12px] text-[#5F5E5A]">无匹配风格</div>`;
+    }
+
+    function selectAtlasStyle(id) {
+      selectedStyleId = id;
+      renderAtlasSidebar();
+      renderAtlasStage();
+      renderAtlasDna();
+    }
+
+    function setAtlasView(v) {
+      atlasView = v;
+      ['cover', 'live', 'xray'].forEach(k => {
+        document.getElementById(`aview-${k}`).className = k === v ? 'seg-btn active' : 'seg-btn';
+      });
+      renderAtlasStage();
+    }
+
+    function buildSpecimenMarkup(style, compactMobile = false) {
+      const t = style.tokens;
+      const isExt = style.form === 'Extension';
+      const isTerm = style.form === 'Terminal';
+      const isWeb = style.form === 'Web';
+      const isMob = style.form === 'Mobile' || compactMobile;
+
+      const baseCss = `
+        :host { display: block; width: 100%; height: 100%; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        .wrap { width: 100%; min-height: 100%; background: ${t.bg}; color: ${t.text}; font-family: ${t.font}; padding: ${compactMobile ? '14px' : '24px'}; line-height: 1.5; }
+        .card { background: ${t.surface}; border: ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow === 'none' ? 'none' : t.shadow}; padding: ${compactMobile ? '12px' : '16px'}; }
+        .btn-p { background: ${t.primary}; color: ${getContrastText(t.primary)}; border: ${t.border}; border-radius: ${t.radius}; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-s { background: transparent; color: ${t.text}; border: ${t.border}; border-radius: ${t.radius}; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+        .mono { font-family: ${t.mono || 'JetBrains Mono'}, monospace; font-variant-numeric: tabular-nums; }
+        .muted { opacity: 0.65; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; background: ${t.accent}22; color: ${t.accent}; border: 1px solid ${t.accent}44; }
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .grid3 { display: grid; grid-template-columns: ${compactMobile ? '1fr' : 'repeat(3,1fr)'}; gap: 12px; }
+      `;
+
+      let body = '';
+      if (isExt) {
+        body = `<div style="max-width:360px;margin:0 auto;display:flex;flex-direction:column;gap:10px;">
+          <div class="card row" style="padding:10px 12px;"><strong style="font-size:13px;">✦ ${escapeHtml(style.name)}</strong><span class="pill">⌘K</span></div>
+          <div class="card"><div style="font-size:11px;" class="muted">当前网页智能识别</div><div style="font-size:16px;font-weight:700;margin:4px 0 10px;">提取 10 维设计规范 &amp; 摘要</div><div class="row"><button class="btn-p" style="flex:1;">立即执行</button><button class="btn-s">收藏</button></div></div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;"><div class="row" style="font-size:12px;"><span>⚡ 智能归类标签页</span><span class="mono muted">⌘1</span></div><div class="row" style="font-size:12px;"><span>📋 导出 Markdown</span><span class="mono muted">⌘2</span></div></div>
+        </div>`;
+      } else if (isTerm) {
+        body = `<div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card row" style="padding:8px 12px;"><strong class="mono" style="font-size:12px;color:${t.primary};">TERMINAL // ${escapeHtml(style.name.toUpperCase())}</strong><span class="mono" style="font-size:11px;color:${t.accent};">● WS 14ms</span></div>
+          <div class="grid3"><div class="card"><div class="muted" style="font-size:10px;">BTC/USDT</div><div class="mono" style="font-size:18px;font-weight:700;color:${t.accent};">98,420.5</div></div><div class="card"><div class="muted" style="font-size:10px;">SPREAD</div><div class="mono" style="font-size:18px;font-weight:700;color:${t.primary};">+14.8 bp</div></div><div class="card"><div class="muted" style="font-size:10px;">24H PNL</div><div class="mono" style="font-size:18px;font-weight:700;">+$4,812</div></div></div>
+          <div class="card mono" style="font-size:11px;display:flex;flex-direction:column;gap:6px;"><div class="row muted"><span>EXCHANGE</span><span>BID</span><span>ASK</span><span>STATUS</span></div><div class="row"><span>BINANCE</span><span style="color:${t.accent};">98418.2</span><span>98419.0</span><span class="pill">ARB</span></div><div class="row"><span>OKX-PERP</span><span style="color:${t.accent};">98432.8</span><span>98434.1</span><span class="pill">SYNC</span></div></div>
+        </div>`;
+      } else if (isWeb && !compactMobile) {
+        body = `<div style="max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:20px;">
+          <div class="row" style="padding-bottom:12px;border-bottom:${t.border};"><strong style="font-size:15px;">${escapeHtml(style.name)}</strong><div class="row" style="gap:14px;font-size:12px;"><span class="muted">Product</span><span class="muted">Pricing</span><button class="btn-p">Get Started</button></div></div>
+          <div style="padding:14px 0;"><span class="pill">LIVE SPECIMEN</span><h1 style="font-size:30px;font-weight:800;line-height:1.15;margin:10px 0;">Craft extraordinary interfaces with precision.</h1><p class="muted" style="font-size:13.5px;max-width:520px;margin-bottom:14px;">严格继承真实提取的色板、字体、圆角与边框层级，确保视觉不走样且充满辨识度。</p><div class="row" style="justify-content:flex-start;gap:10px;"><button class="btn-p">Start Building</button><button class="btn-s">Documentation →</button></div></div>
+          <div class="grid3"><div class="card"><div class="pill">01</div><div style="font-weight:700;margin:8px 0 4px;">Precision Tokens</div><div class="muted" style="font-size:12px;">10 维设计规范自动注入。</div></div><div class="card"><div class="pill">02</div><div style="font-weight:700;margin:8px 0 4px;">Zero Drift</div><div class="muted" style="font-size:12px;">保底骨架锁定品牌质感。</div></div><div class="card"><div class="pill">03</div><div style="font-weight:700;margin:8px 0 4px;">Creative Room</div><div class="muted" style="font-size:12px;">保留创意自由发挥空间。</div></div></div>
+        </div>`;
+      } else if (isMob) {
+        body = `<div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="row" style="min-width:0;"><div style="min-width:0;flex:1;"><div class="muted" style="font-size:10px;">OVERVIEW</div><strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(style.name)}</strong></div><span class="pill" style="flex-shrink:0;">LIVE</span></div>
+          <div class="card" style="background:${t.primary};color:${getContrastText(t.primary)};border:none;"><div style="font-size:11px;opacity:.85;">今日核心进度</div><div class="mono" style="font-size:22px;font-weight:800;margin:4px 0;">94.2%</div><div style="font-size:11px;opacity:.85;">较上周提升 +12.4%</div></div>
+          <div class="card row"><span style="font-size:12px;">今日专注流</span><button class="btn-p" style="padding:4px 10px;font-size:11px;">开始</button></div>
+        </div>`;
+      } else {
+        body = `<div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="row" style="padding-bottom:10px;border-bottom:${t.border};"><div><strong style="font-size:15px;">${escapeHtml(style.name)} Console</strong><div class="muted" style="font-size:11px;">Production Workspace</div></div><div class="row" style="gap:8px;"><button class="btn-s">Logs</button><button class="btn-p">+ New Route</button></div></div>
+          <div class="grid3"><div class="card"><div class="muted" style="font-size:11px;">累计节省</div><div class="mono" style="font-size:20px;font-weight:700;color:${t.accent};margin-top:4px;">$1,284.60</div></div><div class="card"><div class="muted" style="font-size:11px;">平均延迟</div><div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">138 ms</div></div><div class="card"><div class="muted" style="font-size:11px;">可用率</div><div class="mono" style="font-size:20px;font-weight:700;color:${t.primary};margin-top:4px;">99.98%</div></div></div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;"><div class="row" style="font-size:12px;font-weight:600;"><span>最近调度流水</span><span class="pill">AUTO</span></div><div class="row mono" style="font-size:11px;padding-top:6px;border-top:${t.border};"><span>Gemini-2.5-Flash (Free)</span><span style="color:${t.accent};">132ms · $0.00</span></div><div class="row mono" style="font-size:11px;padding-top:6px;border-top:${t.border};"><span>Llama-3.3-70B (Groq)</span><span style="color:${t.accent};">94ms · $0.00</span></div></div>
+        </div>`;
+      }
+      return `<style>${baseCss}</style><div class="wrap">${body}</div>`;
+    }
+
+    function mountShadowSpecimen(container, style, compactMobile = false) {
+      container.innerHTML = '';
+      const host = document.createElement('div');
+      host.style.cssText = 'width:100%;height:100%;min-height:100%;';
+      const shadow = host.attachShadow({ mode: 'open' });
+      shadow.innerHTML = buildSpecimenMarkup(style, compactMobile);
+      container.appendChild(host);
+    }
+
+    function renderAtlasStage() {
+      const style = getStyleById(selectedStyleId);
+      document.getElementById('stage-title').textContent = style.name;
+      const badge = document.getElementById('stage-source-badge');
+      badge.textContent = style.source === '外部导入' ? '外部导入' : '内置经典';
+      badge.className = style.source === '外部导入'
+        ? 'mono text-[10px] px-2 py-0.5 rounded-full bg-[#E5A93C]/15 text-[#E5A93C] shrink-0'
+        : 'mono text-[10px] px-2 py-0.5 rounded-full bg-white/[0.05] text-[#989690] shrink-0';
+
+      const body = document.getElementById('atlas-stage-body');
+      body.innerHTML = '';
+
+      if (atlasView === 'cover') {
+        const hasRealCover = Boolean(style.coverImage);
+        body.innerHTML = `
+          <div class="max-w-[1040px] mx-auto space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div onclick="openCurrentStyleUrl()" class="lg:col-span-8 group cursor-pointer rounded-[14px] border border-white/[0.1] bg-[#121215] overflow-hidden flex flex-col relative shadow-2xl">
+                <div class="h-[32px] px-3.5 bg-[#17171C] border-b border-white/[0.06] flex items-center justify-between shrink-0">
+                  <div class="flex gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white/15"></span><span class="w-2.5 h-2.5 rounded-full bg-white/15"></span><span class="w-2.5 h-2.5 rounded-full bg-white/15"></span></div>
+                  <span class="mono text-[10.5px] text-[#989690] truncate max-w-[260px]">${escapeHtml(style.url || 'specimen://preview')}</span>
+                  <span class="mono text-[10px] text-[#5F5E5A]">DESKTOP · FULL FIT</span>
+                </div>
+                <div id="cover-desktop-slot" class="w-full aspect-[4/3] relative overflow-hidden bg-[#0A0A0C]"></div>
+                <div class="absolute inset-0 top-[32px] bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                  <span class="px-4 py-2 rounded-full bg-[#F4F3EF] text-[#0A0A0C] text-[12px] font-semibold">↗ 进入真实网站</span>
+                </div>
+              </div>
+
+              <div onclick="openCurrentStyleUrl()" class="lg:col-span-4 group cursor-pointer rounded-[22px] border-2 border-white/[0.1] bg-[#121215] overflow-hidden flex flex-col relative shadow-2xl">
+                <div class="h-[26px] bg-[#17171C] border-b border-white/[0.06] flex items-center justify-center shrink-0">
+                  <span class="w-12 h-1 rounded-full bg-white/15"></span>
+                </div>
+                <div id="cover-mobile-slot" class="w-full min-h-[340px] relative overflow-hidden"></div>
+                <div class="absolute inset-0 top-[26px] bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#F4F3EF] text-[#0A0A0C] text-[11.5px] font-semibold">↗ 打开原站</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const dSlot = document.getElementById('cover-desktop-slot');
+        const mSlot = document.getElementById('cover-mobile-slot');
+        mountShadowSpecimen(dSlot, style, false);
+        mountShadowSpecimen(mSlot, style, true);
+
+        const attachFullFitImage = (src) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'absolute inset-0 bg-[#0A0A0C] overflow-y-auto flex items-start justify-center';
+          const img = document.createElement('img');
+          img.src = src;
+          img.className = 'w-full h-auto block object-contain object-top transition-opacity duration-300 opacity-0';
+          return { wrap, img };
+        };
+
+        if (hasRealCover) {
+          const { wrap, img } = attachFullFitImage(style.coverImage);
+          img.style.opacity = '1';
+          img.onerror = () => wrap.remove();
+          wrap.appendChild(img);
+          dSlot.appendChild(wrap);
+        } else if (style.url && style.url.startsWith('http')) {
+          const { wrap, img } = attachFullFitImage(`https://s0.wp.com/mshots/v1/${encodeURIComponent(style.url)}?w=1280&h=960`);
+          const timer = setTimeout(() => { img.src = ''; }, 5000);
+          img.onload = () => {
+            clearTimeout(timer);
+            if (dSlot && dSlot.isConnected) {
+              wrap.appendChild(img);
+              dSlot.appendChild(wrap);
+              requestAnimationFrame(() => { img.style.opacity = '1'; });
+            }
+          };
+          img.onerror = () => clearTimeout(timer);
+        }
+      } else if (atlasView === 'live') {
+        const box = document.createElement('div');
+        box.className = 'max-w-[1040px] mx-auto min-h-[540px] rounded-[14px] border border-white/[0.1] overflow-hidden shadow-2xl';
+        body.appendChild(box);
+        mountShadowSpecimen(box, style, false);
+      } else {
+        const t = style.tokens;
+        body.innerHTML = `
+          <div class="max-w-[960px] mx-auto space-y-5">
+            <div class="atelier-panel p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[15px] font-semibold text-[#F4F3EF]">10 维设计基因结构解剖</h3>
+                <span class="mono text-[11px] text-[#989690]">点击色块复制 HEX</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                ${[['Canvas', t.bg], ['Surface', t.surface], ['Primary', t.primary], ['Accent', t.accent], ['Text', t.text]].map(([lbl, hex]) => `
+                  <div onclick="copyText('${hex}', '已复制 ${hex}')" class="p-3 rounded-[10px] bg-white/[0.025] border border-white/[0.06] hover:border-white/[0.2] cursor-pointer space-y-2 transition-colors">
+                    <div class="h-12 rounded-[8px] border border-white/10" style="background:${hex}"></div>
+                    <div class="text-[11px] text-[#989690]">${lbl}</div>
+                    <div class="mono text-[11.5px] text-[#F4F3EF] font-medium">${hex}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="atelier-panel p-5 space-y-3">
+                <div class="text-[12.5px] font-semibold text-[#E5A93C]">排版体系 (Typography)</div>
+                <div class="space-y-2 text-[12.5px]">
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">主字体族</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.font)}</span></div>
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">等宽数字</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.mono || 'JetBrains Mono')}</span></div>
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">主标题 H1</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.h1 || '24px / 700')}</span></div>
+                  <div class="flex justify-between py-1.5"><span class="text-[#989690]">正文 Body</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.body || '13px / 1.5')}</span></div>
+                </div>
+              </div>
+              <div class="atelier-panel p-5 space-y-3">
+                <div class="text-[12.5px] font-semibold text-[#34D399]">结构与动效 (Structure &amp; Motion)</div>
+                <div class="space-y-2 text-[12.5px]">
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">网格</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.grid || 'Responsive Grid')}</span></div>
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">圆角</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.radius)}</span></div>
+                  <div class="flex justify-between py-1.5 border-b border-white/[0.06]"><span class="text-[#989690]">边框</span><span class="mono text-[#F4F3EF] truncate max-w-[180px]">${escapeHtml(t.border)}</span></div>
+                  <div class="flex justify-between py-1.5"><span class="text-[#989690]">动效</span><span class="mono text-[#F4F3EF]">${escapeHtml(t.motion || '150ms ease')}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderAtlasDna() {
+      const s = getStyleById(selectedStyleId);
+      document.getElementById('dna-form-pill').textContent = s.form;
+      document.getElementById('atlas-dna-body').innerHTML = `
+        <p class="text-[12.5px] text-[#989690] leading-relaxed">${escapeHtml(s.desc)}</p>
+
+        <div class="space-y-2">
+          <div class="text-[11.5px] font-semibold text-[#34D399] uppercase tracking-wider">保底骨架 · 严禁走样</div>
+          <ul class="space-y-1.5 text-[12px] text-[#D4D2CC] list-disc pl-4">
+            ${(s.guardrails || []).map(g => `<li>${escapeHtml(g)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-white/[0.06]">
+          <div class="text-[11.5px] font-semibold text-[#E5A93C] uppercase tracking-wider">创意自由区 · 拒绝抄袭</div>
+          <ul class="space-y-1.5 text-[12px] text-[#D4D2CC] list-disc pl-4">
+            ${(s.freedom || []).map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="pt-3 border-t border-white/[0.06] space-y-2.5">
+          <div class="flex justify-between text-[11.5px]">
+            <span class="text-[#989690]">创意发挥自由度</span>
+            <span id="creativity-val" class="mono text-[#F4F3EF]">${creativityLevel}%</span>
+          </div>
+          <input type="range" min="30" max="90" step="10" value="${creativityLevel}" oninput="creativityLevel=Number(this.value); document.getElementById('creativity-val').textContent=this.value+'%'" class="w-full">
+        </div>
+
+        <div class="space-y-2.5 pt-2">
+          <button onclick="copyAntiDriftPrompt()" class="btn-ivory w-full h-[36px] text-[12.5px]">复制防走样开发 Prompt</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyDesignMd()" class="btn-ghost h-[32px] text-[11.5px]">DESIGN.md</button>
+            <button onclick="copyDesignTokensJson()" class="btn-ghost h-[32px] text-[11.5px]">Tokens JSON</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCurrentStyleUrl() {
+      const s = getStyleById(selectedStyleId);
+      if (s.url && s.url.startsWith('http')) window.open(s.url, '_blank');
+      else showToast('当前样本未设置外部链接');
+    }
+
+    function bindSelectedStyleToProject() { bindStyleToActiveProject(selectedStyleId); }
+
+    function clearStyleCover(id) {
+      const ext = appState.externalStyles.find(x => x.id === id);
+      if (ext) { delete ext.coverImage; saveState(); renderAtlasStage(); }
+      else { const b = BUILTIN_STYLES.find(x => x.id === id); if (b) { delete b.coverImage; renderAtlasStage(); } }
+      showToast('已恢复活体封面');
+    }
+
+    function deleteExternalStyle(id) {
+      appState.externalStyles = appState.externalStyles.filter(x => x.id !== id);
+      selectedStyleId = BUILTIN_STYLES[0].id;
+      saveState();
+      renderAtlasSidebar(); renderAtlasStage(); renderAtlasDna();
+      showToast('已删除外部导入样本');
+    }
+
+    function buildDesignMd(s) {
+      const t = s.tokens;
+      return `# DESIGN.md · ${s.name}\n- 形态: ${s.form} | 来源: ${s.url || s.source}\n\n## Core Tokens\n- Canvas: \`${t.bg}\` | Surface: \`${t.surface}\`\n- Primary: \`${t.primary}\` | Accent: \`${t.accent}\` | Text: \`${t.text}\`\n- Font: \`${t.font}\` | Radius: \`${t.radius}\` | Border: \`${t.border}\`\n\n## Guardrails\n${(s.guardrails || []).map(g => '- ' + g).join('\n')}\n\n## Creative Freedom\n${(s.freedom || []).map(f => '- ' + f).join('\n')}`;
+    }
+
+    function copyDesignMd() { copyText(buildDesignMd(getStyleById(selectedStyleId)), '已复制 DESIGN.md'); }
+    function copyDesignTokensJson() { copyText(JSON.stringify(getStyleById(selectedStyleId).tokens, null, 2), '已复制 Tokens JSON'); }
+    function copyAntiDriftPrompt() {
+      const s = getStyleById(selectedStyleId);
+      const p = getActiveProject();
+      copyText(`请为项目【${p.name}】(${p.form}) 设计并实现 UI。\n参考视觉体系：${s.name}（创意发挥度：${creativityLevel}%，严禁抄袭原站内容，仅继承视觉基因）。\n\n${buildDesignMd(s)}\n\n业务场景：${p.tasks}`, '已复制防走样开发 Prompt');
+    }
+
+    // ---------- EXTERNAL RESOURCE IMPORT (Source-First Clean Flow) ----------
+    const BOOKMARKLET_CODE = `javascript:(()=>{try{const cs=getComputedStyle(document.body);const toHex=c=>{const m=(c||'').match(/\\d+/g);return m&&m.length>=3?'#'+[0,1,2].map(i=>(+m[i]).toString(16).padStart(2,'0')).join(''):'#0A0A0C'};const btn=document.querySelector('button,a[class*=btn]');const og=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]')?.content||'';const d={name:document.title.slice(0,36),url:location.href,coverImage:og,tokens:{bg:toHex(cs.backgroundColor),surface:toHex(getComputedStyle(document.querySelector('main,section,div')||document.body).backgroundColor),primary:btn?toHex(getComputedStyle(btn).backgroundColor):'#E5A93C',accent:'#34D399',text:toHex(cs.color),font:cs.fontFamily.split(',')[0].replace(/['"]/g,''),radius:btn?getComputedStyle(btn).borderRadius:'8px',border:'1px solid '+toHex(cs.borderColor)}};navigator.clipboard.writeText(JSON.stringify(d));const n=document.createElement('div');n.textContent='✦ UI Atlas 已采集规范 JSON，切回工作台粘贴即可';n.style.cssText='position:fixed;top:20px;right:20px;z-index:999999;background:#121215;color:#F4F3EF;padding:12px 18px;border-radius:10px;border:1px solid #E5A93C;font:13px sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)';document.body.appendChild(n);setTimeout(()=>n.remove(),3200);}catch(e){console.error(e);}})();`;
+
+    function openExternalCaptureModal() {
+      document.getElementById('bookmarklet-link').href = BOOKMARKLET_CODE;
+      document.getElementById('ext-pane-radar').innerHTML = EXTERNAL_PLATFORMS.map(p => `
+        <a href="${p.url}" target="_blank" class="p-3.5 rounded-[10px] bg-white/[0.025] border border-white/[0.06] hover:border-[#E5A93C]/50 transition-colors block space-y-1">
+          <div class="flex items-center justify-between"><strong class="text-[13px] text-[#F4F3EF]">${p.name}</strong><span class="text-[#E5A93C] text-[11px]">↗</span></div>
+          <div class="mono text-[10px] text-[#989690]">${p.cat}</div>
+          <div class="text-[11.5px] text-[#989690]">${p.desc}</div>
+        </a>
+      `).join('');
+      setExtTab('shot');
+      document.getElementById('modal-external').classList.remove('hidden');
+      updateExtLivePreview();
+    }
+
+    function closeExternalCaptureModal() { document.getElementById('modal-external').classList.add('hidden'); }
+
+    function setExtTab(t) {
+      ['shot', 'bookmark', 'manual', 'radar'].forEach(k => {
+        document.getElementById(`ext-pane-${k}`).classList.toggle('hidden', k !== t);
+        document.getElementById(`etab-${k}`).className = k === t ? 'seg-btn active' : 'seg-btn';
+      });
+      document.getElementById('ext-shared-meta').classList.toggle('hidden', t === 'radar');
+    }
+
+    function loadSampleBookmarkletData() {
+      const sample = {
+        name: 'Linear Modern Studio',
+        url: 'https://linear.app',
+        tokens: { bg: '#0A0B10', surface: '#141622', primary: '#6366F1', accent: '#34D399', text: '#F8FAFC', font: 'Inter, sans-serif', radius: '8px', border: '1px solid #262A3E' }
+      };
+      document.getElementById('ext-json-paste').value = JSON.stringify(sample);
+      parseBookmarkletJson();
+    }
+
+    function parseBookmarkletJson() {
+      try {
+        const d = JSON.parse(document.getElementById('ext-json-paste').value.trim());
+        if (d.name) document.getElementById('ext-name').value = d.name;
+        if (d.url) document.getElementById('ext-url').value = d.url;
+        if (d.coverImage) { extDraftImage = d.coverImage; extShowShot = true; }
+        const t = d.tokens || {};
+        if (t.bg) document.getElementById('ext-c-bg').value = normalizeHex(t.bg, '#0A0A0C');
+        if (t.surface) document.getElementById('ext-c-surface').value = normalizeHex(t.surface, '#141418');
+        if (t.primary) document.getElementById('ext-c-primary').value = normalizeHex(t.primary, '#E5A93C');
+        if (t.accent) document.getElementById('ext-c-accent').value = normalizeHex(t.accent, '#34D399');
+        if (t.text) document.getElementById('ext-c-text').value = normalizeHex(t.text, '#F4F3EF');
+        if (t.font) document.getElementById('ext-font').value = t.font;
+        if (t.radius) document.getElementById('ext-radius').value = t.radius;
+        if (t.border) document.getElementById('ext-border').value = t.border;
+        updateExtLivePreview();
+        showToast('已解析 CSS 规范并刷新实时预览');
+      } catch (e) { showToast('JSON 格式有误', true); }
+    }
+
+    function handleExtFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.name.endsWith('.html') || file.name.endsWith('.htm')) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const txt = ev.target.result || '';
+          const titleM = txt.match(/<title>(.*?)<\/title>/i);
+          if (titleM) document.getElementById('ext-name').value = titleM[1].slice(0, 32);
+          const hexes = [...new Set((txt.match(/#[0-9a-fA-F]{6}\b/g) || []))];
+          if (hexes[0]) document.getElementById('ext-c-bg').value = hexes[0];
+          if (hexes[1]) document.getElementById('ext-c-surface').value = hexes[1];
+          if (hexes[2]) document.getElementById('ext-c-primary').value = hexes[2];
+          if (hexes[3]) document.getElementById('ext-c-accent').value = hexes[3];
+          updateExtLivePreview();
+          showToast('已从 HTML 提取色板并刷新预览');
+        };
+        reader.readAsText(file);
+      } else if (file.type.startsWith('image/')) {
+        processImageForExtPreview(file);
+      }
+    }
+
+    function processImageForExtPreview(blob) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 64; c.height = 48;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 64, 48);
+          const data = ctx.getImageData(0, 0, 64, 48).data;
+          const buckets = {};
+          let lumSum = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const r = Math.min(255, Math.round(data[i] / 24) * 24);
+            const g = Math.min(255, Math.round(data[i+1] / 24) * 24);
+            const b = Math.min(255, Math.round(data[i+2] / 24) * 24);
+            lumSum += (0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2]);
+            const key = `${r},${g},${b}`;
+            buckets[key] = (buckets[key] || 0) + 1;
+          }
+          const sorted = Object.entries(buckets).sort((a, b) => b[1] - a[1]).map(([k]) => {
+            const [r, g, b] = k.split(',').map(Number);
+            return { hex: '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), sat: Math.max(r, g, b) - Math.min(r, g, b) };
+          });
+          const isDark = (lumSum / (64 * 48)) < 128;
+          document.getElementById('ext-c-bg').value = sorted[0]?.hex || (isDark ? '#0A0A0C' : '#F8FAFC');
+          document.getElementById('ext-c-surface').value = sorted[1]?.hex || (isDark ? '#141418' : '#FFFFFF');
+          const vivid = sorted.filter(x => x.sat > 55);
+          document.getElementById('ext-c-primary').value = vivid[0]?.hex || '#E5A93C';
+          document.getElementById('ext-c-accent').value = vivid[1]?.hex || '#34D399';
+          document.getElementById('ext-c-text').value = isDark ? '#F4F3EF' : '#111827';
+
+          const comp = document.createElement('canvas');
+          const ratio = Math.min(1, 900 / img.width);
+          comp.width = Math.round(img.width * ratio);
+          comp.height = Math.round(img.height * ratio);
+          comp.getContext('2d').drawImage(img, 0, 0, comp.width, comp.height);
+          extDraftImage = comp.toDataURL('image/jpeg', 0.72);
+          extShowShot = true;
+
+          if (!document.getElementById('ext-name').value) {
+            document.getElementById('ext-name').value = '外部灵感样本 #' + (appState.externalStyles.length + 1);
+          }
+          updateExtLivePreview();
+          showToast('截图提色完成！右侧已生成 0ms 预览');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    function toggleExtPreviewShot() {
+      extShowShot = !extShowShot;
+      updateExtLivePreview();
+    }
+
+    function buildDraftExternalStyle() {
+      const bg = document.getElementById('ext-c-bg').value;
+      const isDark = isColorDark(bg);
+      document.getElementById('ext-tone-badge').textContent = isDark ? 'Dark Mode' : 'Light Mode';
+      const form = document.getElementById('ext-form').value;
+      const rawTags = document.getElementById('ext-tags').value.split(/[,，\s]+/).filter(Boolean);
+      return {
+        id: 'ext-' + Date.now(),
+        name: document.getElementById('ext-name').value.trim() || '未命名外部风格',
+        url: document.getElementById('ext-url').value.trim(),
+        category: '外部导入', source: '外部导入', form,
+        tone: isDark ? 'dark' : 'light',
+        density: form === 'Terminal' || form === 'SaaS' ? 'high' : 'medium',
+        tags: rawTags.length ? rawTags : [form.toLowerCase(), isDark ? '暗黑' : '明亮', '外部采集'],
+        desc: `从外部参考拆解入库的 ${form} 视觉体系，自动生成 10 维 Design Tokens 与防走样铁律。`,
+        coverImage: extDraftImage || undefined,
+        tokens: {
+          bg, surface: document.getElementById('ext-c-surface').value,
+          primary: document.getElementById('ext-c-primary').value,
+          accent: document.getElementById('ext-c-accent').value,
+          text: document.getElementById('ext-c-text').value,
+          font: document.getElementById('ext-font')?.value.trim() || 'Plus Jakarta Sans',
+          mono: 'JetBrains Mono',
+          radius: document.getElementById('ext-radius')?.value.trim() || '10px',
+          border: document.getElementById('ext-border')?.value.trim() || (isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)'),
+          shadow: isDark ? 'none' : '0 4px 16px rgba(0,0,0,0.06)',
+          h1: '28px / 700', body: '13.5px / 1.55', grid: 'Responsive Grid', motion: '160ms ease'
+        },
+        guardrails: [
+          `锁定背景 ${bg} 与表面 ${document.getElementById('ext-c-surface').value} 的明度层次`,
+          `统一组件圆角为 ${document.getElementById('ext-radius')?.value || '10px'}，保持边框克制`,
+          `主强调色统一使用 ${document.getElementById('ext-c-primary').value}，确保对比度 >= 4.5:1`
+        ],
+        freedom: ['根据业务目标重构信息架构与交互流，拒绝机械抄袭', '微动效与数据图表可结合品牌气质自由创新']
+      };
+    }
+
+    function updateExtLivePreview() {
+      const box = document.getElementById('ext-live-preview-box');
+      if (!box) return;
+      const draft = buildDraftExternalStyle();
+      document.getElementById('ext-preview-urlbar').textContent = draft.url || 'specimen://live-preview';
+      mountShadowSpecimen(box, draft, false);
+
+      const toggleBtn = document.getElementById('btn-toggle-ext-shot');
+      const tag = document.getElementById('ext-preview-mode-tag');
+      if (extDraftImage) {
+        toggleBtn.classList.remove('hidden');
+        if (extShowShot) {
+          tag.textContent = '真实截图封面';
+          const img = document.createElement('img');
+          img.src = extDraftImage;
+          img.className = 'absolute inset-0 w-full h-full object-contain object-top bg-[#0A0A0C]';
+          img.onerror = () => img.remove();
+          box.appendChild(img);
+        } else {
+          tag.textContent = '0ms 活体标本';
+        }
+      } else {
+        toggleBtn.classList.add('hidden');
+        tag.textContent = '0ms 活体标本';
+      }
+    }
+
+    function resetExternalCaptureForm() {
+      extDraftImage = null; extShowShot = true;
+      document.getElementById('ext-json-paste').value = '';
+      document.getElementById('ext-name').value = '';
+      document.getElementById('ext-url').value = '';
+      document.getElementById('ext-tags').value = '';
+      updateExtLivePreview();
+    }
+
+    function saveExternalStyleToAtlas() {
+      const name = document.getElementById('ext-name').value.trim();
+      if (!name) return showToast('请填写样本名称', true);
+      const newStyle = buildDraftExternalStyle();
+      appState.externalStyles.unshift(newStyle);
+      selectedStyleId = newStyle.id;
+      saveState();
+      closeExternalCaptureModal();
+      resetExternalCaptureForm();
+      switchModule('atlas');
+      showToast(`已成功入库「${newStyle.name}」`);
+    }
+
+    // ---------- MODULE 04: PIPELINE ----------
+    function setToolStrategy(s) {
+      toolStrategy = s;
+      document.getElementById('strat-stitch').className = s === 'stitch' ? 'seg-btn active' : 'seg-btn';
+      document.getElementById('strat-figma').className = s === 'figma' ? 'seg-btn active' : 'seg-btn';
+      renderPipelineModule();
+    }
+
+    function renderPipelineModule() {
+      const p = getActiveProject();
+      const stages = p.stages || [false,false,false,false,false,false];
+      document.getElementById('pipeline-stages-grid').innerHTML = PIPELINE_STAGES.map((st, idx) => {
+        const done = Boolean(stages[idx]);
+        const extra = idx === 1 ? (toolStrategy === 'stitch' ? 'Google Stitch 快速发散 2~3 版方向' : 'Figma Make 基于组件库生产落地') : '';
+        return `
+          <div class="atelier-panel p-5 flex flex-col justify-between gap-4 ${done ? 'border-[#34D399]/35 bg-[#34D399]/[0.03]' : ''}">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="mono text-[10.5px] text-[#E5A93C]">${st.role}</span>
+                <label class="flex items-center gap-1.5 cursor-pointer text-[12px] ${done ? 'text-[#34D399]' : 'text-[#989690]'}">
+                  <input type="checkbox" ${done ? 'checked' : ''} onchange="togglePipelineStage(${idx})" class="accent-[#34D399] cursor-pointer"> ${done ? '已完成' : '待办'}
+                </label>
+              </div>
+              <h3 class="text-[15px] font-semibold text-[#F4F3EF]">${st.title}</h3>
+              <p class="text-[12.5px] text-[#989690] leading-relaxed">${st.desc}</p>
+              ${extra ? `<div class="text-[11.5px] text-[#E5A93C] bg-[#E5A93C]/10 px-2.5 py-1.5 rounded-[8px]">${extra}</div>` : ''}
+            </div>
+            <button onclick="copyStagePrompt(${idx})" class="btn-ghost h-[34px] text-[12px] font-medium">复制本阶段 Prompt</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function togglePipelineStage(idx) {
+      const p = getActiveProject();
+      p.stages = p.stages || [false,false,false,false,false,false];
+      p.stages[idx] = !p.stages[idx];
+      saveState();
+      renderPipelineModule();
+    }
+
+    function copyStagePrompt(idx) {
+      const p = getActiveProject();
+      const s = getStyleById(p.styleId);
+      const st = PIPELINE_STAGES[idx];
+      copyText(`【Agentic 阶段：${st.title}】\n角色：${st.role}\n项目：${p.name} (${p.form})\n需求：${p.tasks}\n\n强制遵守 DESIGN.md (${s.name})：\n${s.guardrails.map(g => '- ' + g).join('\n')}`, `已复制阶段 ${idx + 1} Prompt`);
+    }
+
+    function openArchiveModal() {
+      const p = getActiveProject();
+      p.status = 'shipped'; p.stages = [true,true,true,true,true,true];
+      saveState();
+      showToast(`项目「${p.name}」已归档至已交付档案`);
+      switchModule('projects');
+    }
+
+    // ---------- MODULE 05: QA CANVAS ----------
+    function renderQaModule() {
+      const passed = qaChecked.filter(Boolean).length;
+      document.getElementById('qa-score-pill').textContent = `${passed}/${QA_ITEMS.length}`;
+      document.getElementById('qa-checklist-box').innerHTML = QA_ITEMS.map((item, i) => `
+        <label class="flex items-start gap-2.5 p-2 rounded-[8px] hover:bg-white/[0.03] cursor-pointer">
+          <input type="checkbox" ${qaChecked[i] ? 'checked' : ''} onchange="qaChecked[${i}]=this.checked; renderQaModule()" class="mt-0.5 accent-[#34D399]">
+          <span class="${qaChecked[i] ? 'line-through text-[#5F5E5A]' : 'text-[#D4D2CC]'}">${item}</span>
+        </label>
+      `).join('');
+      drawQaCanvas(); renderQaAnnotations();
+    }
+
+    let drawingQa = false, startX = 0, startY = 0;
+    const qaCanvas = document.getElementById('qa-canvas');
+    const qaCtx = qaCanvas.getContext('2d');
+
+    qaCanvas.addEventListener('mousedown', e => {
+      const r = qaCanvas.getBoundingClientRect();
+      startX = (e.clientX - r.left) * (qaCanvas.width / r.width);
+      startY = (e.clientY - r.top) * (qaCanvas.height / r.height);
+      drawingQa = true;
+    });
+    qaCanvas.addEventListener('mousemove', e => {
+      if (!drawingQa) return;
+      const r = qaCanvas.getBoundingClientRect();
+      drawQaCanvas();
+      qaCtx.strokeStyle = '#F87171'; qaCtx.lineWidth = 2.5;
+      qaCtx.strokeRect(startX, startY, (e.clientX - r.left) * (qaCanvas.width / r.width) - startX, (e.clientY - r.top) * (qaCanvas.height / r.height) - startY);
+    });
+    qaCanvas.addEventListener('mouseup', e => {
+      if (!drawingQa) return;
+      drawingQa = false;
+      const r = qaCanvas.getBoundingClientRect();
+      const endX = (e.clientX - r.left) * (qaCanvas.width / r.width);
+      const endY = (e.clientY - r.top) * (qaCanvas.height / r.height);
+      if (Math.abs(endX - startX) > 12 && Math.abs(endY - startY) > 12) {
+        qaBoxes.push({ x: Math.min(startX, endX), y: Math.min(startY, endY), w: Math.abs(endX - startX), h: Math.abs(endY - startY), note: '' });
+        drawQaCanvas(); renderQaAnnotations();
+      }
+    });
+
+    function drawQaCanvas() {
+      qaCtx.fillStyle = '#08080A'; qaCtx.fillRect(0, 0, qaCanvas.width, qaCanvas.height);
+      if (qaImg) qaCtx.drawImage(qaImg, 0, 0, qaCanvas.width, qaCanvas.height);
+      else {
+        qaCtx.fillStyle = '#5F5E5A'; qaCtx.font = '14px Plus Jakarta Sans, sans-serif'; qaCtx.textAlign = 'center';
+        qaCtx.fillText('点击「加载示例截图」或直接 Ctrl+V 粘贴界面截图，拖拽画红框', qaCanvas.width / 2, qaCanvas.height / 2);
+      }
+      qaBoxes.forEach((b, i) => {
+        qaCtx.strokeStyle = '#F87171'; qaCtx.lineWidth = 2.5; qaCtx.strokeRect(b.x, b.y, b.w, b.h);
+        qaCtx.fillStyle = '#F87171'; qaCtx.fillRect(b.x, b.y - 20, 22, 20);
+        qaCtx.fillStyle = '#0A0A0C'; qaCtx.font = 'bold 12px JetBrains Mono'; qaCtx.textAlign = 'center';
+        qaCtx.fillText(String(i + 1), b.x + 11, b.y - 6);
+      });
+      document.getElementById('qa-box-count').textContent = `${qaBoxes.length} 个标注`;
+    }
+
+    function renderQaAnnotations() {
+      const box = document.getElementById('qa-annotations-list');
+      if (!qaBoxes.length) {
+        box.innerHTML = `<div class="text-[12px] text-[#5F5E5A]">尚未绘制红框。在画布上拖拽画框后即可填写精准修改意见。</div>`;
+        return;
+      }
+      box.innerHTML = qaBoxes.map((b, i) => `
+        <div class="flex items-center gap-2.5">
+          <span class="mono text-[11px] font-bold px-2 py-1 rounded bg-[#F87171] text-[#0A0A0C] shrink-0">#${i + 1}</span>
+          <input value="${escapeHtml(b.note)}" oninput="qaBoxes[${i}].note=this.value" placeholder="填写红框 #${i + 1} 的局部精修意见..." class="atelier-input flex-1 h-[34px] px-3 text-[12.5px]">
+          <button onclick="qaBoxes.splice(${i},1); drawQaCanvas(); renderQaAnnotations()" class="text-[#5F5E5A] hover:text-[#F87171] px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function loadDemoQaScreenshot() {
+      const c = document.createElement('canvas'); c.width = 840; c.height = 440;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, 840, 440);
+      g.fillStyle = '#121215'; g.fillRect(24, 24, 792, 56);
+      g.fillStyle = '#F4F3EF'; g.font = '600 18px sans-serif'; g.fillText('AetherRoute Studio — Render Preview', 44, 58);
+      [0, 1, 2].forEach(i => {
+        g.fillStyle = '#121215'; g.fillRect(24 + i * 268, 100, 252, 110);
+        g.fillStyle = '#989690'; g.font = '12px sans-serif'; g.fillText(['累计节省', '免费命中率', '平均延迟'][i], 44 + i * 268, 132);
+        g.fillStyle = '#E5A93C'; g.font = 'bold 26px monospace'; g.fillText(['$1,284.60', '86.4%', '138 ms'][i], 44 + i * 268, 178);
+      });
+      g.fillStyle = '#121215'; g.fillRect(24, 230, 792, 186);
+      g.fillStyle = '#989690'; g.font = '13px monospace'; g.fillText('Live Routing Table (在此处拖拽鼠标画红框标注瑕疵)', 44, 268);
+      const im = new Image(); im.onload = () => { qaImg = im; drawQaCanvas(); }; im.src = c.toDataURL();
+    }
+
+    function handleQaImageUpload(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { const im = new Image(); im.onload = () => { qaImg = im; drawQaCanvas(); }; im.src = ev.target.result; };
+      r.readAsDataURL(f);
+    }
+
+    function clearQaBoxes() { qaBoxes = []; drawQaCanvas(); renderQaAnnotations(); }
+
+    function copyQaPatchPrompt() {
+      const p = getActiveProject(); const s = getStyleById(p.styleId);
+      const list = qaBoxes.map((b, i) => `${i + 1}. [红框 #${i + 1}] ${b.note || '请修正此区域的对齐与视觉层级'}`).join('\n') || '1. 请自查对齐与对比度';
+      copyText(`【局部精修指令 · 严禁整页重生成】\n项目：${p.name} | 强制引用 DESIGN.md (${s.name})\n\n仅针对以下编号红框做精准局部修改：\n${list}`, '已复制红框局部修改指令');
+    }
+
+    // ---------- MODULE 06: SKILLS ----------
+    function renderSkillsModule() {
+      document.getElementById('skills-grid').innerHTML = appState.skills.map((sk, idx) => `
+        <div class="atelier-panel p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="mono text-[11px] px-2 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">${sk.version}</span>
+              <span class="mono text-[11px] text-[#989690]">${sk.form}</span>
+            </div>
+            <h3 class="text-[15px] font-semibold text-[#F4F3EF]">${escapeHtml(sk.name)}</h3>
+            <ul class="text-[12.5px] text-[#989690] list-disc pl-4 space-y-1.5">
+              ${sk.rules.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="space-y-2.5 pt-3 border-t border-white/[0.06]">
+            <div class="flex gap-2">
+              <input id="sk-add-${idx}" placeholder="新增避坑红线并升版..." class="atelier-input flex-1 h-[32px] px-2.5 text-[12px]">
+              <button onclick="bumpSkillVersion(${idx})" class="btn-ghost h-[32px] px-3 text-[11.5px] text-[#E5A93C]">+ 迭代</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="copySkillFormat(${idx}, 'md')" class="btn-ghost h-[30px] text-[11.5px]">SKILL.md</button>
+              <button onclick="copySkillFormat(${idx}, 'cursor')" class="btn-ghost h-[30px] text-[11.5px]">.cursorrules</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function distillSkillFromActiveProject() {
+      const p = getActiveProject(); const s = getStyleById(p.styleId);
+      appState.skills.unshift({ id: 'sk-' + Date.now(), name: `${p.name} · 实战 Skill`, version: 'v1.0', form: p.form, rules: [...(s.guardrails || []), p.constraints || '严格遵守 DESIGN.md'] });
+      saveState(); renderSkillsModule(); showToast('已一键沉淀新 Skill');
+    }
+
+    function bumpSkillVersion(idx) {
+      const inp = document.getElementById(`sk-add-${idx}`);
+      const rule = inp.value.trim(); if (!rule) return;
+      const sk = appState.skills[idx]; sk.rules.push(rule);
+      const m = sk.version.match(/v(\d+)\.(\d+)/);
+      sk.version = m ? `v${m[1]}.${Number(m[2]) + 1}` : 'v1.1';
+      saveState(); renderSkillsModule(); showToast(`Skill 已升级至 ${sk.version}`);
+    }
+
+    function copySkillFormat(idx, fmt) {
+      const sk = appState.skills[idx];
+      const text = fmt === 'cursor'
+        ? `# .cursorrules · ${sk.name} (${sk.version})\nAlways follow:\n${sk.rules.map(r => '- ' + r).join('\n')}`
+        : `# SKILL · ${sk.name} (${sk.version})\n- 适用形态: ${sk.form}\n\n## 核心铁律\n${sk.rules.map(r => '- ' + r).join('\n')}`;
+      copyText(text, `已复制 ${fmt === 'cursor' ? '.cursorrules' : 'SKILL.md'}`);
+    }
+
+    // ---------- GLOBAL PASTE HANDLER ----------
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData?.items || [];
+      for (const it of items) {
+        if (it.type.startsWith('image/')) {
+          const blob = it.getAsFile();
+          if (!document.getElementById('modal-external').classList.contains('hidden')) {
+            processImageForExtPreview(blob);
+          } else if (activeModule === 'atlas') {
+            const r = new FileReader();
+            r.onload = ev => {
+              const im = new Image();
+              im.onload = () => {
+                const c = document.createElement('canvas');
+                const ratio = Math.min(1, 900 / im.width);
+                c.width = Math.round(im.width * ratio); c.height = Math.round(im.height * ratio);
+                c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                const dataUrl = c.toDataURL('image/jpeg', 0.72);
+                const ext = appState.externalStyles.find(x => x.id === selectedStyleId);
+                if (ext) { ext.coverImage = dataUrl; saveState(); }
+                else { const b = BUILTIN_STYLES.find(x => x.id === selectedStyleId); if (b) b.coverImage = dataUrl; }
+                renderAtlasStage(); showToast('已锁定 0ms 本地高清封面');
+              };
+              im.src = ev.target.result;
+            };
+            r.readAsDataURL(blob);
+          } else if (activeModule === 'qa') {
+            const r = new FileReader();
+            r.onload = ev => { const im = new Image(); im.onload = () => { qaImg = im; drawQaCanvas(); showToast('已粘贴 QA 审查截图'); }; im.src = ev.target.result; };
+            r.readAsDataURL(blob);
+          }
+          break;
+        }
+      }
+    });
+
+    // ---------- UTILITIES ----------
+    function exportAllStylesJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        totalCount: getAllStyles().length,
+        builtinCount: BUILTIN_STYLES.length,
+        externalCount: appState.externalStyles.length,
+        styles: getAllStyles()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ui-atlas-all-styles-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast(`已导出全部 ${payload.totalCount} 套参考样式 (含内置与外部)`);
+    }
+
+    function exportAllStylesMd() {
+      const md = `# UI Atlas 全量参考样式库 (${getAllStyles().length} 套)\n\n` + getAllStyles().map(s => buildDesignMd(s)).join('\n\n---\n\n');
+      copyText(md, `已复制全部 ${getAllStyles().length} 套样式的 DESIGN.md 汇总`);
+    }
+
+    function exportAllWorkspaceBackup() {
+      const fullBackup = {
+        exportedAt: new Date().toISOString(),
+        ...appState,
+        builtinStyles: BUILTIN_STYLES,
+        allStyles: getAllStyles()
+      };
+      const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `ui-atlas-full-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      showToast(`已导出完整工作区与全部 ${getAllStyles().length} 套样式备份`);
+    }
+    function normalizeHex(val, fb) { return /^#[0-9a-fA-F]{6}$/.test(val) ? val : fb; }
+    function isColorDark(hex) {
+      const c = normalizeHex(hex, '#0A0A0C').slice(1);
+      return (0.299 * parseInt(c.slice(0,2),16) + 0.587 * parseInt(c.slice(2,4),16) + 0.114 * parseInt(c.slice(4,6),16)) < 130;
+    }
+    function getContrastText(hex) { return isColorDark(hex) ? '#FFFFFF' : '#0A0A0C'; }
+    function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function copyText(text, msg) {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => showToast(msg || '已复制')).catch(() => fallbackCopy(text, msg));
+      else fallbackCopy(text, msg);
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); showToast(msg || '已复制');
+    }
+    function showToast(msg, isErr = false) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-[10px] bg-[#18181D] border ${isErr ? 'border-[#F87171]/50 text-[#FCA5A5]' : 'border-white/[0.12] text-[#F4F3EF]'} text-[12.5px] font-medium shadow-xl flex items-center gap-2 transition-opacity duration-300`;
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isErr ? 'bg-[#F87171]' : 'bg-[#E5A93C]'}"></span><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    // ---------- BOOT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTopbar();
+      switchModule('spec');
+    });
+  </script>
+</body>
+</html>
